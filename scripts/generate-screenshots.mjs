@@ -417,7 +417,11 @@ async function main() {
 
     for (const capture of captures) {
       if (capture.tabId !== 'homework') {
-        await page.getByTestId(`dock-tab-${capture.tabId}`).click();
+        await page.getByTestId('header-menu-button').click();
+        const tabBtn = page.getByTestId(`sidebar-tab-${capture.tabId}`);
+        await tabBtn.waitFor({ state: 'visible' });
+        await tabBtn.click();
+        await page.getByTestId('mobile-sidebar-drawer').waitFor({ state: 'hidden' });
       }
       const titleEl = page.getByTestId('mobile-header-title');
       await titleEl.waitFor({ state: 'visible' });
