@@ -9,7 +9,11 @@ import { MobileHeader } from '../src/components/ui/MobileHeader';
 import { GlassBackdrop } from '../src/components/ui/GlassBackdrop';
 import { LIGHT_PALETTE } from '../src/lib/colors';
 import { AppSidebar, AppSidebarDrawer } from '../src/components/ui/AppSidebar';
-import { LiquidDock, getDockBottomMargin } from '../src/components/ui/LiquidDock';
+import {
+  LiquidDock,
+  getDockBottomMargin,
+  getDockTopBorderColor,
+} from '../src/components/ui/LiquidDock';
 import {
   Button,
   ActionButton,
@@ -414,22 +418,28 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(onClose).toHaveBeenCalledTimes(2);
     });
 
-    it('renders LiquidDock tabs, handles 5+ scrollable items, and clamps bottom margin', () => {
+    it('renders LiquidDock as a footer dock with light top border, 5+ scrollable items, and clamped bottom margin', () => {
       setWindowWidth(390);
-      expect(getDockBottomMargin(0)).toBe(21);
-      expect(getDockBottomMargin(34)).toBe(27);
+      expect(getDockBottomMargin(0)).toBe(4);
+      expect(getDockBottomMargin(34)).toBe(28);
+      expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.06)');
+      expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.08)');
 
       const onSelect = jest.fn();
       const fiveItems = [
         ...navItems,
         { id: 'admin', label: 'Admin', icon: Settings },
       ];
-      const { getByText } = render(
+      const { getByText, getByTestId } = render(
         <TestProviders>
           <LiquidDock items={fiveItems} activeId="homework" onSelect={onSelect} />
         </TestProviders>
       );
 
+      const topBorder = getByTestId('mobile-dock-top-border');
+      expect(StyleSheet.flatten(topBorder.props.style).backgroundColor).toBe(
+        getDockTopBorderColor(false)
+      );
       expect(getByText('Homework')).toBeTruthy();
       expect(getByText('Admin')).toBeTruthy();
       fireEvent.press(getByText('Schedule'));
@@ -651,6 +661,44 @@ describe('Mobile & Desktop Shared UI Components', () => {
 
       fireEvent.press(getByTestId('collapsible-header'));
       expect(queryByText('Hidden Content')).toBeNull();
+    });
+
+    it('stacks action below description in collapsible SectionCard on mobile', () => {
+      setWindowWidth(390);
+      const { getByTestId, queryByTestId, rerender } = render(
+        <TestProviders>
+          <SectionCard
+            title="Webtop"
+            description="Auto sync"
+            collapsible
+            headerTestID="webtop-header"
+            action={<Text testID="webtop-badge">Connected</Text>}
+          >
+            <Text>Body</Text>
+          </SectionCard>
+        </TestProviders>
+      );
+
+      expect(getByTestId('section-card-stacked-action')).toBeTruthy();
+      expect(getByTestId('webtop-badge')).toBeTruthy();
+
+      setWindowWidth(800);
+      rerender(
+        <TestProviders>
+          <SectionCard
+            title="Webtop"
+            description="Auto sync"
+            collapsible
+            headerTestID="webtop-header"
+            action={<Text testID="webtop-badge">Connected</Text>}
+          >
+            <Text>Body</Text>
+          </SectionCard>
+        </TestProviders>
+      );
+
+      expect(queryByTestId('section-card-stacked-action')).toBeNull();
+      expect(getByTestId('webtop-badge')).toBeTruthy();
     });
   });
 
