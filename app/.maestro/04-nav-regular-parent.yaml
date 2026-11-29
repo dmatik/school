@@ -35,3 +35,5 @@ appId: com.dmatik.school
     id: "settings-webtop-card"
 - assertVisible:
     text: "חיבור למערכת Webtop|Webtop Integration"
+- assertNotVisible:
+    id: "settings-users-card"

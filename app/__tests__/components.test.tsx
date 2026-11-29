@@ -628,6 +628,30 @@ describe('Mobile & Desktop Shared UI Components', () => {
       fireEvent.press(getByText('Retry'));
       expect(onAction).toHaveBeenCalledTimes(1);
     });
+
+    it('renders collapsible SectionCard collapsed by default and toggles on header press', () => {
+      const { queryByText, getByTestId, getByText } = render(
+        <TestProviders>
+          <SectionCard
+            title="Collapsible"
+            description="Tap to expand"
+            collapsible
+            headerTestID="collapsible-header"
+          >
+            <Text>Hidden Content</Text>
+          </SectionCard>
+        </TestProviders>
+      );
+
+      expect(getByText('Collapsible')).toBeTruthy();
+      expect(queryByText('Hidden Content')).toBeNull();
+
+      fireEvent.press(getByTestId('collapsible-header'));
+      expect(getByText('Hidden Content')).toBeTruthy();
+
+      fireEvent.press(getByTestId('collapsible-header'));
+      expect(queryByText('Hidden Content')).toBeNull();
+    });
   });
 
   describe('FormFields', () => {
@@ -884,6 +908,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
             <AdminUserRow
               user={user}
               isSelf={false}
+              embedded
               onEdit={onEdit}
               onResetPassword={onReset}
               onDelete={onDelete}

@@ -11,9 +11,11 @@ tags:
       USERNAME: "${PARENT_USERNAME}"
       PASSWORD: "${PARENT_PASSWORD}"
 
-# Navigate to Settings tab
+# Navigate to Settings tab & expand Appearance section
 - tapOn:
     id: "dock-tab-settings"
+- tapOn:
+    id: "settings-appearance-header"
 - assertVisible:
     id: "settings-language-selector"
 

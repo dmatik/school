@@ -9,7 +9,6 @@ import {
   FileCheck,
   CalendarDays,
   Settings as SettingsIcon,
-  Shield,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import './src/i18n';
@@ -50,7 +49,6 @@ import { IncidentsScreen } from './src/screens/IncidentsScreen';
 import { ExamsScreen } from './src/screens/ExamsScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
-import { AdminScreen } from './src/screens/AdminScreen';
 import { AccountScreen } from './src/screens/AccountScreen';
 import type { User } from '../shared/types';
 
@@ -60,7 +58,6 @@ type AppTab =
   | 'exams'
   | 'schedule'
   | 'settings'
-  | 'admin'
   | 'account';
 
 function AppShell() {
@@ -85,7 +82,6 @@ function AppShell() {
     exams: 0,
     schedule: 0,
     settings: 0,
-    admin: 0,
     account: 0,
   });
   const activeTabRef = useRef<AppTab>(activeTab);
@@ -265,33 +261,27 @@ function AppShell() {
     }
   };
 
-  const dockItems: DockTabItem[] = useMemo(() => {
-    const base: DockTabItem[] = [
+  const dockItems: DockTabItem[] = useMemo(
+    () => [
       { id: 'homework', label: t('common.homework'), icon: BookOpen },
       { id: 'incidents', label: t('common.incidents'), icon: AlertCircle },
       { id: 'exams', label: t('common.exams'), icon: FileCheck },
       { id: 'schedule', label: t('common.schedule'), icon: CalendarDays },
       { id: 'settings', label: t('common.settings_short'), icon: SettingsIcon },
-    ];
-    if (currentUser?.role === 'admin') {
-      base.push({ id: 'admin', label: t('common.admin_short'), icon: Shield });
-    }
-    return base;
-  }, [t, currentUser?.role]);
+    ],
+    [t]
+  );
 
-  const sidebarItems: SidebarNavItem[] = useMemo(() => {
-    const base: SidebarNavItem[] = [
+  const sidebarItems: SidebarNavItem[] = useMemo(
+    () => [
       { id: 'homework', label: t('common.homework'), icon: BookOpen },
       { id: 'incidents', label: t('common.incidents'), icon: AlertCircle },
       { id: 'exams', label: t('common.exams'), icon: FileCheck },
       { id: 'schedule', label: t('common.schedule'), icon: CalendarDays },
       { id: 'settings', label: t('common.settings'), icon: SettingsIcon },
-    ];
-    if (currentUser?.role === 'admin') {
-      base.push({ id: 'admin', label: t('common.admin'), icon: Shield });
-    }
-    return base;
-  }, [t, currentUser?.role]);
+    ],
+    [t]
+  );
 
   const headerTitle = useMemo(() => {
     switch (activeTab) {
@@ -305,8 +295,6 @@ function AppShell() {
         return t('schedule.title');
       case 'settings':
         return t('settings.title');
-      case 'admin':
-        return t('admin.title');
       case 'account':
         return t('account.title');
     }
@@ -371,11 +359,6 @@ function AppShell() {
               void refreshConfig(false);
             }}
           />
-        </TabPane>
-      )}
-      {visitedTabs.has('admin') && currentUser.role === 'admin' && (
-        <TabPane active={activeTab === 'admin'}>
-          <AdminScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.admin} />
         </TabPane>
       )}
       {visitedTabs.has('account') && (

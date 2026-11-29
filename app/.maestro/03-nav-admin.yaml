@@ -45,23 +45,21 @@ appId: com.dmatik.school
 - assertVisible:
     text: "מערכת שעות|Weekly Schedule"
 
-# 5. Settings tab (parent/admin sees Webtop Integration card)
+# 5. Settings tab (admin sees Appearance, Webtop Integration, and Users sections)
 - tapOn:
     id: "dock-tab-settings"
 - assertVisible:
     text: "הגדרות|Settings"
 - assertVisible:
+    id: "settings-appearance-card"
+- assertVisible:
     id: "settings-webtop-card"
 - assertVisible:
     text: "חיבור למערכת Webtop|Webtop Integration"
-
-# 6. Admin tab
-- tapOn:
+- assertVisible:
+    id: "settings-users-card"
+- assertNotVisible:
     id: "dock-tab-admin"
-- assertVisible:
-    text: "ניהול מערכת|Administration|System Administration"
-- assertVisible:
-    id: "add-user-header-btn"
 
 # 7. Account screen via header avatar
 - tapOn:

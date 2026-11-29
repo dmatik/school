@@ -31,17 +31,16 @@ appId: com.dmatik.school
 - assertNotVisible:
     id: "exam-modal"
 
-# 2. Admin floating Add User button & full-screen modal
-# Tap Settings first so LiquidDock auto-scrolls the 6th tab (Admin) into view
+# 2. Settings Users section Add User button & full-screen modal
 - tapOn:
     id: "dock-tab-settings"
 - waitForAnimationToEnd
 - tapOn:
-    id: "dock-tab-admin"
+    id: "settings-users-header"
 - assertVisible:
-    id: "add-user-header-btn"
+    id: "add-user-btn"
 - tapOn:
-    id: "add-user-header-btn"
+    id: "add-user-btn"
 - assertVisible:
     id: "user-modal"
 - assertVisible:

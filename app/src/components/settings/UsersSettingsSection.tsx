@@ -1,52 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  Platform,
-  View,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { Shield, UserPlus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { useTheme } from '../theme/ThemeContext';
-import { useDirection } from '../i18n';
-import { apiFetch } from '../lib/api';
-import {
-  FieldLabel,
-  FilledInput,
-  SearchInput,
-  SelectField,
-} from '../components/ui/FormFields';
-import { EmptyStateCard, NoticeBanner } from '../components/ui/Surfaces';
-import { AdminUserRow } from '../components/ui/Cards';
-import { Button, HeaderActionButton, type HeaderActionButtonProps } from '../components/ui/Buttons';
-import { ConfirmModal, FullScreenModal } from '../components/ui/Modal';
-import {
-  InlineWebMobileHeader,
-  useMobileHeaderAction,
-  useScrollHeader,
-} from '../components/ui/MobileHeader';
-import { PageHeader } from '../components/ui/PageHeader';
-import { ScreenScrollView } from '../components/ui/ScreenScrollView';
-import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
-import type { User, WebtopChild } from '../../../shared/types';
+import { useTheme } from '../../theme/ThemeContext';
+import { heeboFont } from '../../theme/typography';
+import { useDirection } from '../../i18n';
+import { apiFetch } from '../../lib/api';
+import { FieldLabel, FilledInput, SelectField } from '../ui/FormFields';
+import { NoticeBanner, SectionCard } from '../ui/Surfaces';
+import { AdminUserRow } from '../ui/Cards';
+import { Button } from '../ui/Buttons';
+import { ConfirmModal, FullScreenModal } from '../ui/Modal';
+import type { User, WebtopChild } from '../../../../shared/types';
 
-export function AdminScreen({
+export function UsersSettingsSection({
   currentUser,
+  linkedChildren,
   syncTrigger = 0,
 }: {
   currentUser: User;
+  linkedChildren: WebtopChild[];
   syncTrigger?: number;
 }) {
   const { t } = useTranslation();
   const { palette } = useTheme();
-  const { flexRow } = useDirection();
-  const { isDesktop, pageMaxWidth } = useResponsiveLayout();
-  const { headerHeight, onScroll, pullToRefreshProps, scrollRef } = useScrollHeader('admin');
+  const { flexRow, textAlign } = useDirection();
 
   const [users, setUsers] = useState<User[]>([]);
-  const [children, setChildren] = useState<WebtopChild[]>([]);
-  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const hasLoadedRef = useRef(false);
 
@@ -69,40 +49,25 @@ export function AdminScreen({
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadData = useCallback(async () => {
+  const loadUsers = useCallback(async () => {
     if (!hasLoadedRef.current) setLoading(true);
     try {
-      const [usersRes, cfgRes] = await Promise.all([
-        apiFetch('/api/admin/users'),
-        apiFetch('/api/webtop/config'),
-      ]);
-      if (usersRes.ok) {
-        const data = await usersRes.json();
+      const res = await apiFetch('/api/admin/users');
+      if (res.ok) {
+        const data = await res.json();
         setUsers(Array.isArray(data) ? data : data.users || []);
-      }
-      if (cfgRes.ok) {
-        const cfg = await cfgRes.json();
-        setChildren(cfg.linkedChildren || []);
       }
       hasLoadedRef.current = true;
     } catch (err) {
-      console.error('Admin load error:', err);
+      console.error('Users settings load error:', err);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData, syncTrigger]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) =>
-      `${u.username} ${u.firstName} ${u.lastName}`.toLowerCase().includes(q)
-    );
-  }, [users, search]);
+    loadUsers();
+  }, [loadUsers, syncTrigger]);
 
   const openCreateModal = () => {
     setEditingUser(null);
@@ -180,7 +145,7 @@ export function AdminScreen({
       }
 
       setUserModalOpen(false);
-      await loadData();
+      await loadUsers();
     } catch (err) {
       setModalError(err instanceof Error ? err.message : t('admin.create_failed'));
     } finally {
@@ -220,7 +185,7 @@ export function AdminScreen({
       );
       if (res.ok) {
         setDeleteTarget(null);
-        await loadData();
+        await loadUsers();
       }
     } catch (err) {
       console.error('Delete user error:', err);
@@ -229,118 +194,65 @@ export function AdminScreen({
     }
   };
 
-  const headerAction: HeaderActionButtonProps = {
-    testID: 'add-user-header-btn',
-    icon: UserPlus,
-    accessibilityLabel: t('admin.add_user_button'),
-    onPress: openCreateModal,
-  };
-  useMobileHeaderAction('admin', headerAction);
-
-  const listHeader = (
-    <>
-      <InlineWebMobileHeader />
-      <SearchInput
-        testID="admin-search-input"
-        value={search}
-        onChangeText={setSearch}
-        placeholder={t('admin.search_placeholder')}
-        style={styles.searchBar}
-      />
-    </>
-  );
-
-  const listEmpty = loading ? (
-    <View style={styles.center}>
-      <ActivityIndicator size="large" color={palette.primary} />
-    </View>
-  ) : (
-    <EmptyStateCard
-      centered
-      icon={Shield}
-      title={users.length ? t('admin.no_users_found') : t('admin.no_users')}
-    />
-  );
-
-  const renderUserItem = (u: User) => {
-    const linked = children.find(
-      (c) => c.id === u.linkedChildId || c.externalId === u.linkedChildId
-    );
-    const linkedName = linked
-      ? `${linked.firstName} ${linked.lastName}`.trim()
-      : null;
-
-    return (
-      <AdminUserRow
-        user={u}
-        isSelf={u.id === currentUser.id}
-        linkedChildName={linkedName}
-        onEdit={() => openEditModal(u)}
-        onResetPassword={() => {
-          setResetTarget(u);
-          setResetPassword('');
-        }}
-        onDelete={() => setDeleteTarget(u)}
-      />
-    );
-  };
-
-  const listContentStyle = [
-    styles.content,
-    isDesktop
-      ? {
-          maxWidth: pageMaxWidth,
-          width: '100%' as const,
-          alignSelf: 'center' as const,
-          paddingHorizontal: 24,
-          paddingTop: 12,
-          paddingBottom: 24,
-        }
-      : { paddingTop: headerHeight + 8 },
-  ];
-
   return (
-    <View style={{ flex: 1 }}>
-      <PageHeader
-        title={t('admin.title')}
-        actions={<HeaderActionButton {...headerAction} />}
-      />
-      {Platform.OS === 'web' ? (
-        <ScreenScrollView
-          ref={scrollRef as any}
-          style={styles.container}
-          contentContainerStyle={listContentStyle}
-          showsVerticalScrollIndicator={false}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-        >
-          <View style={{ zIndex: 20 }}>{listHeader}</View>
-          {loading || filtered.length === 0
-            ? listEmpty
-            : filtered.map((u, idx) => (
-                <View key={u.id} style={idx > 0 ? { marginTop: 12 } : undefined}>
-                  {renderUserItem(u)}
-                </View>
-              ))}
-        </ScreenScrollView>
-      ) : (
-        <Animated.FlatList
-          ref={scrollRef as any}
-          style={styles.container}
-          contentContainerStyle={listContentStyle}
-          showsVerticalScrollIndicator={false}
-          data={loading ? [] : filtered}
-          keyExtractor={(u) => u.id}
-          ListHeaderComponent={listHeader}
-          ListHeaderComponentStyle={{ zIndex: 20, elevation: 20 }}
-          ListEmptyComponent={listEmpty}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          renderItem={({ item: u }) => renderUserItem(u)}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          {...pullToRefreshProps}
-        />
-      )}
+    <>
+      <SectionCard
+        testID="settings-users-card"
+        headerTestID="settings-users-header"
+        icon={Shield}
+        title={t('admin.users_section_title')}
+        description={t('admin.subtitle')}
+        collapsible
+        divided
+        contentStyle={{ paddingTop: 6, paddingBottom: 8 }}
+      >
+        <View style={[styles.toolbarRow, { flexDirection: flexRow }]}>
+          <Button
+            testID="add-user-btn"
+            label={t('admin.add_user_button')}
+            icon={UserPlus}
+            size="sm"
+            onPress={openCreateModal}
+          />
+        </View>
+
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="small" color={palette.primary} />
+          </View>
+        ) : users.length === 0 ? (
+          <View style={styles.center}>
+            <Text style={[styles.emptyText, { color: palette.mutedForeground, textAlign }]}>
+              {t('admin.no_users')}
+            </Text>
+          </View>
+        ) : (
+          users.map((u) => {
+            const linked = linkedChildren.find(
+              (c) => c.id === u.linkedChildId || c.externalId === u.linkedChildId
+            );
+            const linkedName = linked
+              ? `${linked.firstName} ${linked.lastName}`.trim()
+              : null;
+
+            return (
+              <AdminUserRow
+                key={u.id}
+                user={u}
+                isSelf={u.id === currentUser.id}
+                linkedChildName={linkedName}
+                embedded
+                onEdit={() => openEditModal(u)}
+                onResetPassword={() => {
+                  setResetTarget(u);
+                  setResetPassword('');
+                }}
+                onDelete={() => setDeleteTarget(u)}
+              />
+            );
+          })
+        )}
+      </SectionCard>
 
       <FullScreenModal
         testID="user-modal"
@@ -456,7 +368,7 @@ export function AdminScreen({
             value={formLinkedChildId}
             options={[
               { label: t('admin.select_child_placeholder'), value: '' },
-              ...children.map((c) => ({
+              ...linkedChildren.map((c) => ({
                 label: `${c.firstName} ${c.lastName}`.trim(),
                 value: c.id,
               })),
@@ -517,28 +429,24 @@ export function AdminScreen({
         cancelText={t('common.cancel')}
         loading={deleting}
       />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    padding: 16,
-    paddingBottom: 110,
-    gap: 12,
-  },
-  searchBar: {
-    marginBottom: 6,
+  toolbarRow: {
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
   },
   center: {
-    flex: 1,
-    paddingVertical: 48,
+    paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 13,
+    ...heeboFont('400'),
   },
   modalFooterRow: {
     flexDirection: 'row',

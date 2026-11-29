@@ -38,6 +38,7 @@ import { ConfirmModal } from '../components/ui/Modal';
 import { InlineWebMobileHeader, useScrollHeader } from '../components/ui/MobileHeader';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
+import { UsersSettingsSection } from '../components/settings/UsersSettingsSection';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import appConfig from '../../app.json';
 import type { WebtopConfig, User } from '../../../shared/types';
@@ -320,9 +321,12 @@ export function SettingsScreen({
         <View style={styles.innerStack}>
         {/* Appearance & Language Card */}
         <SectionCard
+          testID="settings-appearance-card"
+          headerTestID="settings-appearance-header"
           icon={Palette}
           title={t('settings.appearance_title')}
           description={t('settings.appearance_desc')}
+          collapsible
           divided
           contentStyle={{ paddingTop: 6, paddingBottom: 8 }}
         >
@@ -360,9 +364,11 @@ export function SettingsScreen({
         {!isChild && (
           <SectionCard
             testID="settings-webtop-card"
+            headerTestID="settings-webtop-header"
             icon={GraduationCap}
             title={t('account.webtop_title')}
             description={t('account.webtop_desc')}
+            collapsible
             action={
               loadingWebtop ? (
                 <ActivityIndicator size="small" color={palette.mutedForeground} />
@@ -604,6 +610,15 @@ export function SettingsScreen({
               </View>
             )}
           </SectionCard>
+        )}
+
+        {/* System Users Card (Admin only) */}
+        {currentUser.role === 'admin' && (
+          <UsersSettingsSection
+            currentUser={currentUser}
+            linkedChildren={config?.linkedChildren ?? []}
+            syncTrigger={syncTrigger}
+          />
         )}
 
         {Platform.OS !== 'web' && (

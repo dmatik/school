@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { Meta, StoryObj } from '@storybook/react-native';
-import { BookOpen, GraduationCap, Palette, Plus, Trash2 } from 'lucide-react-native';
+import { BookOpen, GraduationCap, Palette, Plus, Shield, Trash2 } from 'lucide-react-native';
 import {
   CardSurface,
   SectionCard,
@@ -122,6 +122,7 @@ export const CardsAndSurfaces: StoryObj = {
           icon={Palette}
           title="תצוגה ושפה"
           description="התאמה אישית של ערכת הנושא ושפת התצוגה"
+          collapsible
           divided
           contentStyle={{ paddingTop: 6, paddingBottom: 8 }}
         >
@@ -149,6 +150,47 @@ export const CardsAndSurfaces: StoryObj = {
               { label: 'מערכת', value: 'system' },
             ]}
             onValueChange={setThemeMode}
+          />
+        </SectionCard>
+
+        <SectionCard
+          icon={Shield}
+          title="משתמשי מערכת"
+          description="ניהול משתמשים והרשאות"
+          collapsible
+          defaultExpanded
+          divided
+          contentStyle={{ paddingTop: 6, paddingBottom: 8 }}
+        >
+          <AdminUserRow
+            user={{
+              id: 'u-1',
+              username: 'admin',
+              firstName: 'Dmitry',
+              lastName: 'T',
+              role: 'admin',
+              familyRole: 'parent',
+            }}
+            isSelf
+            embedded
+            onEdit={() => {}}
+            onResetPassword={() => {}}
+            onDelete={() => {}}
+          />
+          <AdminUserRow
+            user={{
+              id: 'u-2',
+              username: 'dana',
+              firstName: 'דנה',
+              lastName: 'כהן',
+              role: 'user',
+              familyRole: 'parent',
+            }}
+            isSelf={false}
+            embedded
+            onEdit={() => {}}
+            onResetPassword={() => {}}
+            onDelete={() => {}}
           />
         </SectionCard>
 

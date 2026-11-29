@@ -7,7 +7,6 @@ import {
   FileCheck,
   CalendarDays,
   Settings,
-  Shield,
   Plus,
   Share2,
   Check,
@@ -176,7 +175,6 @@ export const DockAndHeader: StoryObj = {
             { id: 'exams', label: 'מבחנים', icon: FileCheck },
             { id: 'schedule', label: 'מערכת', icon: CalendarDays },
             { id: 'settings', label: 'הגדרות', icon: Settings },
-            { id: 'admin', label: 'ניהול', icon: Shield },
           ]}
           activeId={active}
           onSelect={setActive}
@@ -219,7 +217,6 @@ export const DesktopSidebar: StoryObj = {
             { id: 'exams', label: 'מבחנים', icon: FileCheck },
             { id: 'schedule', label: 'מערכת שעות', icon: CalendarDays },
             { id: 'settings', label: 'הגדרות', icon: Settings },
-            { id: 'admin', label: 'ניהול', icon: Shield },
           ]}
         />
       </View>
@@ -245,7 +242,6 @@ export const WebDesktopHeaderAndSidebar: StoryObj = {
       { id: 'exams', label: 'מבחנים', icon: FileCheck },
       { id: 'schedule', label: 'מערכת שעות', icon: CalendarDays },
       { id: 'settings', label: 'הגדרות', icon: Settings },
-      { id: 'admin', label: 'ניהול', icon: Shield },
     ];
 
     return (
@@ -301,7 +297,6 @@ export const WebMobileSidebarDrawer: StoryObj = {
       { id: 'exams', label: 'מבחנים', icon: FileCheck },
       { id: 'schedule', label: 'מערכת שעות', icon: CalendarDays },
       { id: 'settings', label: 'הגדרות', icon: Settings },
-      { id: 'admin', label: 'ניהול', icon: Shield },
     ];
 
     return (
