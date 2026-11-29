@@ -132,14 +132,6 @@ describe('LoginScreen & Responsive Shell', () => {
   });
 
   it('switches navigation chrome between AppSidebar (desktop) and LiquidDock (mobile)', () => {
-    const user: User = {
-      id: 'u1',
-      username: 'dana',
-      firstName: 'Dana',
-      lastName: 'Cohen',
-      role: 'user',
-      familyRole: 'parent',
-    };
     const navItems = [
       { id: 'homework', label: 'Homework', icon: BookOpen },
       { id: 'incidents', label: 'Incidents', icon: AlertCircle },
@@ -156,12 +148,9 @@ describe('LoginScreen & Responsive Shell', () => {
     const desktopView = render(
       <TestProviders>
         <AppSidebar
-          currentUser={user}
           activeTab="homework"
           onSelectTab={onSelectDesktop}
-          onPressAccount={jest.fn()}
           navItems={navItems}
-          onPressSync={jest.fn()}
         />
       </TestProviders>
     );

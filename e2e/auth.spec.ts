@@ -57,7 +57,7 @@ test.describe('Authentication Flow', () => {
     await page.getByTestId('login-submit-button').click();
 
     // Should navigate to authenticated shell
-    const accountButton = page.getByTestId('sidebar-account-button');
+    const accountButton = page.getByTestId('header-account-button');
     await expect(accountButton).toBeVisible();
 
     // Verify localStorage has the auth token

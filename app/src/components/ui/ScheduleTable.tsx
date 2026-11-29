@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Platform,
   View,
   Text,
   ScrollView,
@@ -285,7 +286,10 @@ export function ScheduleTable({
           bounces={false}
           alwaysBounceHorizontal={false}
           overScrollMode="never"
-          style={{ flex: 1 }}
+          style={[
+            { flex: 1 },
+            Platform.OS === 'web' ? ({ overscrollBehaviorX: 'none' } as any) : null,
+          ]}
           showsHorizontalScrollIndicator={false}
           snapToInterval={dayColWidth}
           decelerationRate="fast"

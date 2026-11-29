@@ -305,7 +305,7 @@ export function AdminScreen({
         title={t('admin.title')}
         actions={<HeaderActionButton {...headerAction} />}
       />
-      {Platform.OS === 'web' && !isDesktop ? (
+      {Platform.OS === 'web' ? (
         <ScreenScrollView
           ref={scrollRef as any}
           style={styles.container}

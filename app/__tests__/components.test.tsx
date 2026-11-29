@@ -1,6 +1,6 @@
 import React from 'react';
 import * as RN from 'react-native';
-import { Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { BookOpen, AlertCircle, CalendarDays, Settings, Plus, Globe } from 'lucide-react-native';
 import { TestProviders } from './testHelpers';
@@ -126,6 +126,22 @@ describe('Mobile & Desktop Shared UI Components', () => {
         </TestProviders>
       );
       expect(queryByTestId('desktop-page-header')).toBeNull();
+    });
+
+    it('returns null on web even at desktop width (>= 768)', () => {
+      setWindowWidth(1280);
+      const originalPlatform = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+      try {
+        const { queryByTestId } = render(
+          <TestProviders>
+            <PageHeader title="Homework" />
+          </TestProviders>
+        );
+        expect(queryByTestId('desktop-page-header')).toBeNull();
+      } finally {
+        Object.defineProperty(Platform, 'OS', { configurable: true, value: originalPlatform });
+      }
     });
   });
 
@@ -297,64 +313,39 @@ describe('Mobile & Desktop Shared UI Components', () => {
       { id: 'settings', label: 'Settings', icon: Settings },
     ];
 
-    it('renders AppSidebar with user name, nav tabs, and callbacks', () => {
+    it('renders AppSidebar with nav tabs only, app background, no border, and card-colored active pill', () => {
       setWindowWidth(1280);
       const onSelectTab = jest.fn();
-      const onPressAccount = jest.fn();
-      const onPressSync = jest.fn();
 
-      const { getByTestId, getByText } = render(
+      const { getByTestId, getByText, queryByTestId } = render(
         <TestProviders>
           <AppSidebar
-            currentUser={sampleUser}
             activeTab="homework"
             onSelectTab={onSelectTab}
-            onPressAccount={onPressAccount}
             navItems={navItems}
-            onPressSync={onPressSync}
-            lastSyncedAt="2026-04-06T09:15:00"
           />
         </TestProviders>
       );
 
-      expect(getByTestId('desktop-sidebar')).toBeTruthy();
-      expect(getByText('Dana Cohen')).toBeTruthy();
-      expect(getByText(/06\/04\/2026 09:15/)).toBeTruthy();
+      const sidebar = getByTestId('desktop-sidebar');
+      expect(sidebar).toBeTruthy();
+      expect(queryByTestId('sidebar-account-button')).toBeNull();
+      expect(queryByTestId('sidebar-sync-button')).toBeNull();
+
+      const flatSidebarStyle = StyleSheet.flatten(sidebar.props.style);
+      expect(flatSidebarStyle.backgroundColor).toBe(LIGHT_PALETTE.background);
+      expect(flatSidebarStyle.borderLeftWidth).toBeUndefined();
+      expect(flatSidebarStyle.borderRightWidth).toBeUndefined();
+
+      const activeTabStyle = StyleSheet.flatten(
+        typeof getByTestId('sidebar-tab-homework').props.style === 'function'
+          ? getByTestId('sidebar-tab-homework').props.style({ pressed: false, hovered: false })
+          : getByTestId('sidebar-tab-homework').props.style
+      );
+      expect(activeTabStyle.backgroundColor).toBe(LIGHT_PALETTE.card);
 
       fireEvent.press(getByText('Incidents'));
       expect(onSelectTab).toHaveBeenCalledWith('incidents');
-
-      fireEvent.press(getByTestId('sidebar-account-button'));
-      expect(onPressAccount).toHaveBeenCalledTimes(1);
-    });
-
-    it('falls back to username when firstName is absent and uses LTR border in English', async () => {
-      setWindowWidth(1280);
-      await act(async () => {
-        await i18n.changeLanguage('en');
-      });
-      const usernameOnly: User = {
-        id: 'u2',
-        username: 'onlyuser',
-        firstName: '',
-        lastName: '',
-        role: 'user',
-        familyRole: 'child',
-      };
-      const { getByText } = render(
-        <TestProviders>
-          <AppSidebar
-            currentUser={usernameOnly}
-            activeTab="homework"
-            onSelectTab={jest.fn()}
-            onPressAccount={jest.fn()}
-            navItems={navItems}
-            onPressSync={jest.fn()}
-            syncSuccess={true}
-          />
-        </TestProviders>
-      );
-      expect(getByText('onlyuser')).toBeTruthy();
     });
 
     it('renders MenuButton and MobileHeader hamburger menu button only when onPressMenu is provided', () => {
@@ -395,21 +386,17 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(onHeaderMenu).toHaveBeenCalledTimes(1);
     });
 
-    it('renders AppSidebarDrawer when visible and closes on tab select, account press, or backdrop press', () => {
+    it('renders AppSidebarDrawer when visible and closes on tab select or backdrop press', () => {
       const onClose = jest.fn();
       const onSelectTab = jest.fn();
-      const onPressAccount = jest.fn();
       const { getByTestId, getByText } = render(
         <TestProviders>
           <AppSidebarDrawer
             visible={true}
             onClose={onClose}
-            currentUser={sampleUser}
             activeTab="homework"
             onSelectTab={onSelectTab}
-            onPressAccount={onPressAccount}
             navItems={navItems}
-            onPressSync={jest.fn()}
           />
         </TestProviders>
       );
@@ -421,12 +408,8 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(onSelectTab).toHaveBeenCalledWith('incidents');
       expect(onClose).toHaveBeenCalledTimes(1);
 
-      fireEvent.press(getByTestId('sidebar-account-button'));
-      expect(onPressAccount).toHaveBeenCalledTimes(1);
-      expect(onClose).toHaveBeenCalledTimes(2);
-
       fireEvent.press(getByTestId('mobile-sidebar-backdrop'));
-      expect(onClose).toHaveBeenCalledTimes(3);
+      expect(onClose).toHaveBeenCalledTimes(2);
     });
 
     it('renders LiquidDock tabs, handles 5+ scrollable items, and clamps bottom margin', () => {

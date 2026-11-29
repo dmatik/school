@@ -29,7 +29,7 @@ test.describe('Weekly Schedule Flow', () => {
     await loginWithUser(page, adminUser);
 
     await page.getByTestId('sidebar-tab-schedule').click();
-    await expect(page.getByTestId('desktop-page-header').filter({ hasText: /מערכת שעות|Weekly Schedule/ })).toBeVisible();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
 
     // Verify Sunday through Friday day headers exist
     await expect(page.getByTestId('schedule-day-0')).toContainText(/ראשון|Sunday/);
@@ -45,7 +45,7 @@ test.describe('Weekly Schedule Flow', () => {
     await loginWithUser(page, childUser);
 
     await page.getByTestId('sidebar-tab-schedule').click();
-    await expect(page.getByTestId('desktop-page-header').filter({ hasText: /מערכת שעות|Weekly Schedule/ })).toBeVisible();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
 
     await expect(page.getByTestId('schedule-child-selector')).not.toBeVisible();
     await expect(page.getByTestId('schedule-edit-header-btn')).not.toBeVisible();
@@ -117,15 +117,15 @@ test.describe('Weekly Schedule Flow', () => {
     await loginWithUser(page, adminUser);
 
     await page.getByTestId('sidebar-tab-schedule').click();
-    const pageHeader = page.getByTestId('desktop-page-header').filter({ hasText: /מערכת שעות|Weekly Schedule/ });
-    await expect(pageHeader).toBeVisible();
+    const pageHeader = page.getByTestId('mobile-header');
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
 
     const editBtn = page.getByTestId('schedule-edit-header-btn');
     await expect(editBtn).toBeVisible();
 
     const box = await editBtn.boundingBox();
     const headerBox = await pageHeader.boundingBox();
-    const avatarBox = await page.getByTestId('sidebar-account-button').boundingBox();
+    const avatarBox = await page.getByTestId('header-account-button').boundingBox();
     expect(box).not.toBeNull();
     expect(headerBox).not.toBeNull();
     expect(avatarBox).not.toBeNull();
@@ -153,8 +153,8 @@ test.describe('Weekly Schedule Flow', () => {
     await loginWithUser(page, adminUser);
 
     await page.getByTestId('sidebar-tab-exams').click();
-    const pageHeader = page.getByTestId('desktop-page-header').filter({ hasText: /מבחנים|Exams/ });
-    await expect(pageHeader).toBeVisible();
+    const pageHeader = page.getByTestId('mobile-header');
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מבחנים|Exams/);
 
     const addBtn = page.getByTestId('add-exam-header-btn');
     await expect(addBtn).toBeVisible();
@@ -182,8 +182,8 @@ test.describe('Weekly Schedule Flow', () => {
     await page.reload();
 
     await page.getByTestId('sidebar-tab-exams').click();
-    const pageHeader = page.getByTestId('desktop-page-header').filter({ hasText: 'מבחנים' });
-    await expect(pageHeader).toBeVisible();
+    const pageHeader = page.getByTestId('mobile-header');
+    await expect(page.getByTestId('mobile-header-title')).toContainText('מבחנים');
 
     const addBtn = page.getByTestId('add-exam-header-btn');
     await expect(addBtn).toBeVisible();
@@ -195,11 +195,11 @@ test.describe('Weekly Schedule Flow', () => {
     expect(headerBox).not.toBeNull();
     expect(asideBox).not.toBeNull();
     if (box && headerBox && asideBox) {
-      // In RTL desktop, sidebar is on the right (x > 0)
+      // In RTL desktop, sidebar is on the right (x > 0) below the full-width header
       expect(asideBox.x).toBeGreaterThan(0);
-      // Button is at the left end of the desktop header row
+      expect(asideBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+      // Button is at the left end of the full-width header row
       expect(box.x).toBeLessThanOrEqual(headerBox.x + 20);
-      expect(box.x + box.width).toBeLessThanOrEqual(asideBox.x);
     }
   });
 
