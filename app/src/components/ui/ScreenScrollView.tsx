@@ -8,7 +8,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 export interface ScreenScrollViewProps extends ScrollViewProps {
   children: React.ReactNode;
@@ -18,21 +17,18 @@ export interface ScreenScrollViewProps extends ScrollViewProps {
 
 /**
  * Adaptive screen scroll container:
- * - On mobile web (< 768px), renders a plain <View> in normal document flow so
- *   top-level window scrolling triggers iOS Safari / Android Chrome bar collapse.
- * - On desktop web (>= 768px) and native iOS/Android, renders <Animated.ScrollView>.
+ * - On web (both mobile and desktop), renders a plain <View> in normal document flow so
+ *   top-level window scrolling triggers browser chrome collapse and sticky sidebars.
+ * - On native iOS/Android, renders <Animated.ScrollView>.
  */
 export const ScreenScrollView = forwardRef<any, ScreenScrollViewProps>(
   function ScreenScrollView(
     { children, style, contentContainerStyle, ...scrollViewProps },
     ref
   ) {
-    const { isDesktop } = useResponsiveLayout();
-    const isWebMobile = Platform.OS === 'web' && !isDesktop;
-
-    if (isWebMobile) {
+    if (Platform.OS === 'web') {
       return (
-        <View style={[styles.webMobileContainer, contentContainerStyle]}>
+        <View style={[styles.webContainer, contentContainerStyle, styles.webBottomPadding]}>
           {children}
         </View>
       );
@@ -52,10 +48,13 @@ export const ScreenScrollView = forwardRef<any, ScreenScrollViewProps>(
 );
 
 const styles = StyleSheet.create({
-  webMobileContainer: {
+  webContainer: {
     flexGrow: 1,
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
+  },
+  webBottomPadding: {
+    paddingBottom: 24,
   },
 });

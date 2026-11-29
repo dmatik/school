@@ -211,20 +211,8 @@ export const DesktopSidebar: StoryObj = {
     return (
       <View style={{ height: 520, flexDirection: 'row' }}>
         <AppSidebar
-          currentUser={{
-            id: 'u-1',
-            username: 'parent1',
-            firstName: 'דוד',
-            lastName: 'כהן',
-            role: 'admin',
-            familyRole: 'parent',
-            linkedChildId: null,
-          }}
           activeTab={active}
           onSelectTab={setActive}
-          onPressAccount={() => setActive('account')}
-          onPressSync={() => {}}
-          lastSyncedAt={new Date().toISOString()}
           navItems={[
             { id: 'homework', label: 'שיעורי בית', icon: BookOpen },
             { id: 'incidents', label: 'אירועים', icon: AlertCircle },
@@ -234,6 +222,61 @@ export const DesktopSidebar: StoryObj = {
             { id: 'admin', label: 'ניהול', icon: Shield },
           ]}
         />
+      </View>
+    );
+  },
+};
+
+export const WebDesktopHeaderAndSidebar: StoryObj = {
+  render: () => {
+    const [active, setActive] = useState('homework');
+    const user = {
+      id: 'u-1',
+      username: 'parent1',
+      firstName: 'דוד',
+      lastName: 'כהן',
+      role: 'admin' as const,
+      familyRole: 'parent' as const,
+      linkedChildId: null,
+    };
+    const navItems = [
+      { id: 'homework', label: 'שיעורי בית', icon: BookOpen },
+      { id: 'incidents', label: 'אירועים', icon: AlertCircle },
+      { id: 'exams', label: 'מבחנים', icon: FileCheck },
+      { id: 'schedule', label: 'מערכת שעות', icon: CalendarDays },
+      { id: 'settings', label: 'הגדרות', icon: Settings },
+      { id: 'admin', label: 'ניהול', icon: Shield },
+    ];
+
+    return (
+      <View style={{ height: 520, flexDirection: 'column' }}>
+        <View style={{ paddingTop: 12, paddingHorizontal: 16 }}>
+          <MobileHeader
+            inline
+            title="שיעורי בית"
+            user={user}
+            lastSyncedAt={new Date().toISOString()}
+            isAccountActive={active === 'account'}
+            onPressAccount={() => setActive('account')}
+            onPressSync={() => {}}
+            endAction={{
+              icon: Plus,
+              accessibilityLabel: 'Add',
+              onPress: () => {},
+            }}
+          />
+        </View>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <AppSidebar
+            activeTab={active}
+            onSelectTab={setActive}
+            navItems={navItems}
+            sticky
+          />
+          <View style={{ flex: 1, padding: 16 }}>
+            <Text>Active tab: {active}</Text>
+          </View>
+        </View>
       </View>
     );
   },
@@ -283,12 +326,8 @@ export const WebMobileSidebarDrawer: StoryObj = {
         <AppSidebarDrawer
           visible={open}
           onClose={() => setOpen(false)}
-          currentUser={user}
           activeTab={active}
           onSelectTab={setActive}
-          onPressAccount={() => setActive('account')}
-          onPressSync={() => {}}
-          lastSyncedAt={new Date().toISOString()}
           navItems={navItems}
         />
       </View>

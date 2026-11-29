@@ -20,7 +20,8 @@ import Reanimated, {
 import {
   RefreshCw,
   Check,
-  Menu,
+  PanelLeft,
+  PanelRight,
   Sun,
   Moon,
   Languages,
@@ -549,6 +550,8 @@ export function MenuButton({
 }) {
   const { t } = useTranslation();
   const { palette } = useTheme();
+  const { isRTL } = useDirection();
+  const SidebarIcon = isRTL ? PanelRight : PanelLeft;
 
   return (
     <Pressable
@@ -564,7 +567,7 @@ export function MenuButton({
         style,
       ]}
     >
-      <Menu size={22} strokeWidth={2} color={palette.foreground} />
+      <SidebarIcon size={22} strokeWidth={2} color={palette.foreground} />
     </Pressable>
   );
 }

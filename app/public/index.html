@@ -7,6 +7,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no, viewport-fit=cover"
     />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="color-scheme" content="light dark" />
     <meta
       name="theme-color"
@@ -24,6 +27,12 @@
     <style id="expo-reset">
       html,
       body {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 100%;
+        overflow-y: visible;
+        overflow-x: clip;
         background-color: #f6f7fc;
       }
       @media (prefers-color-scheme: dark) {
@@ -32,42 +41,38 @@
           background-color: #090d16;
         }
       }
-      @media (max-width: 767px) {
-        html,
-        body {
-          width: 100%;
-          max-width: 100%;
-          height: auto;
-          min-height: 100%;
-          overflow-y: visible;
-          overflow-x: clip;
-        }
-        #root {
-          display: flex;
-          flex-direction: column;
-          width: 100%;
-          max-width: 100%;
-          min-width: 0;
-          min-height: 100dvh;
-          height: auto;
-          flex: 1;
-          overflow-x: clip;
-          padding-bottom: env(safe-area-inset-bottom);
+      @media (min-width: 768px) {
+        html {
+          scrollbar-gutter: stable both-edges;
         }
       }
-      @media (min-width: 768px) {
-        html,
-        body {
-          height: 100%;
-        }
-        body {
-          overflow: hidden;
-        }
-        #root {
-          display: flex;
-          height: 100%;
-          flex: 1;
-        }
+      #root {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        min-height: 100dvh;
+        height: auto;
+        flex: 1;
+        overflow-x: clip;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      input,
+      input:focus,
+      input:focus-visible,
+      textarea,
+      textarea:focus,
+      textarea:focus-visible,
+      select,
+      select:focus,
+      select:focus-visible,
+      [contenteditable],
+      [contenteditable]:focus,
+      [contenteditable]:focus-visible {
+        outline: none !important;
+        box-shadow: none;
       }
     </style>
   </head>

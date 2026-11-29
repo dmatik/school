@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
 import { useDirection } from '../../i18n';
@@ -22,7 +22,7 @@ export function PageHeader({
   const { flexRow, textAlign } = useDirection();
   const { isDesktop, pageMaxWidth } = useResponsiveLayout();
 
-  if (!isDesktop) {
+  if (!isDesktop || Platform.OS === 'web') {
     return null;
   }
 

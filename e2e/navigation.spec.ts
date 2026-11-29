@@ -29,7 +29,10 @@ test.describe('Navigation Flow', () => {
     await loginWithUser(page, adminUser);
 
     const expectDesktopTitle = (pattern: RegExp) =>
-      expect(page.getByTestId('desktop-page-header').filter({ hasText: pattern })).toBeVisible();
+      expect(page.getByTestId('mobile-header-title')).toContainText(pattern);
+
+    await expect(page.getByTestId('desktop-page-header')).not.toBeVisible();
+    await expect(page.getByTestId('header-menu-button')).not.toBeVisible();
 
     // Default tab should be Homework
     await expectDesktopTitle(/שיעורי בית|Homework/);
@@ -55,8 +58,8 @@ test.describe('Navigation Flow', () => {
     await page.getByTestId('sidebar-tab-admin').click();
     await expectDesktopTitle(/ניהול מערכת|Administration/);
 
-    // Account shortcut
-    await page.getByTestId('sidebar-account-button').click();
+    // Account shortcut in full-width top header
+    await page.getByTestId('header-account-button').click();
     await expectDesktopTitle(/הגדרות חשבון|Account Settings/);
     await expect(page.getByTestId('logout-button')).toBeVisible();
   });
@@ -66,7 +69,7 @@ test.describe('Navigation Flow', () => {
     await loginWithUser(page, regularUser);
 
     const expectDesktopTitle = (pattern: RegExp) =>
-      expect(page.getByTestId('desktop-page-header').filter({ hasText: pattern })).toBeVisible();
+      expect(page.getByTestId('mobile-header-title')).toContainText(pattern);
 
     await expect(page.getByTestId('sidebar-tab-homework')).toBeVisible();
     await expect(page.getByTestId('sidebar-tab-incidents')).toBeVisible();
@@ -88,7 +91,7 @@ test.describe('Navigation Flow', () => {
     await loginWithUser(page, regularUser);
 
     const expectDesktopTitle = (pattern: RegExp) =>
-      expect(page.getByTestId('desktop-page-header').filter({ hasText: pattern })).toBeVisible();
+      expect(page.getByTestId('mobile-header-title')).toContainText(pattern);
 
     await expect(page.getByTestId('sidebar-tab-homework')).toBeVisible();
     await expect(page.getByTestId('sidebar-tab-settings')).toBeVisible();
@@ -107,8 +110,8 @@ test.describe('Navigation Flow', () => {
     // Webtop configuration card must NOT be visible to child
     await expect(page.getByTestId('settings-webtop-card')).not.toBeVisible();
 
-    // Webtop Sync button remains available in sidebar footer
-    await expect(page.getByTestId('sidebar-sync-button')).toBeVisible();
+    // Webtop Sync button remains available in top header
+    await expect(page.getByTestId('header-sync-button')).toBeVisible();
   });
 
   test('mobile view hides bottom dock, shows header hamburger menu that slides full-height sidebar, has floating Add User button on Admin and bottom Logout on Account', async ({ page }) => {
@@ -204,6 +207,20 @@ test.describe('Navigation Flow', () => {
     expect(layoutMetrics.overflowY).not.toBe('hidden');
     expect(layoutMetrics.scrollWidth).toBeLessThanOrEqual(layoutMetrics.innerWidth);
 
+    // Wait for mobile header to render after viewport switch, then verify no focus outline on input
+    await expect(page.getByTestId('header-menu-button')).toBeVisible();
+    const mobileSearchInput = page.getByTestId('homework-search-input');
+    await mobileSearchInput.focus();
+    const mobileFocusOutline = await mobileSearchInput.evaluate((el) => ({
+      outlineStyle: getComputedStyle(el).outlineStyle,
+      outlineWidth: getComputedStyle(el).outlineWidth,
+    }));
+    expect(mobileFocusOutline.outlineStyle === 'none' || mobileFocusOutline.outlineWidth === '0px').toBe(true);
+
+    // Common version footer is visible on web mobile too
+    await expect(page.getByTestId('web-version-footer')).toBeVisible();
+    await expect(page.getByTestId('app-version-text')).toHaveText(/^v\d+\.\d+\.\d+/);
+
     // Navigate to Settings (long scrollable page)
     await page.getByTestId('header-menu-button').click();
     await page.getByTestId('sidebar-tab-settings').click();
@@ -227,6 +244,145 @@ test.describe('Navigation Flow', () => {
     await expect(page.getByTestId('desktop-sidebar')).not.toBeVisible();
 
     // Verify theme-color, color-scheme, and body background sync for Dark & Light
+    await page.getByTestId('settings-theme-selector').click();
+    await page.getByText(/^(כהה|Dark)$/).click();
+
+    await expect.poll(async () => {
+      return page.evaluate(() => ({
+        themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+        colorScheme: document.documentElement.style.colorScheme,
+        bodyBg: document.body.style.backgroundColor,
+      }));
+    }).toEqual({
+      themeColor: '#090d16',
+      colorScheme: 'dark',
+      bodyBg: 'rgb(9, 13, 22)',
+    });
+
+    await page.getByTestId('settings-theme-selector').click();
+    await page.getByText(/^(בהיר|Light)$/).click();
+
+    await expect.poll(async () => {
+      return page.evaluate(() => ({
+        themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+        colorScheme: document.documentElement.style.colorScheme,
+        bodyBg: document.body.style.backgroundColor,
+      }));
+    }).toEqual({
+      themeColor: '#f6f7fc',
+      colorScheme: 'light',
+      bodyBg: 'rgb(246, 247, 252)',
+    });
+  });
+
+  test('desktop web renders full-width header above sticky borderless sidebar, scrolls document, and syncs theme', async ({ page }) => {
+    adminUser = createTestUser('admin');
+    await loginWithUser(page, adminUser);
+
+    await page.setViewportSize({ width: 1280, height: 420 });
+
+    const container = page.getByTestId('web-desktop-container');
+    const header = page.getByTestId('mobile-header');
+    const sidebar = page.getByTestId('desktop-sidebar');
+    await expect(container).toBeVisible();
+    await expect(header).toBeVisible();
+    await expect(sidebar).toBeVisible();
+    await expect(page.getByTestId('header-menu-button')).not.toBeVisible();
+    await expect(page.getByTestId('sidebar-account-button')).not.toBeVisible();
+    await expect(page.getByTestId('sidebar-sync-button')).not.toBeVisible();
+
+    const containerBox = await container.boundingBox();
+    const headerBox = await header.boundingBox();
+    const sidebarBox = await sidebar.boundingBox();
+    expect(containerBox).not.toBeNull();
+    expect(headerBox).not.toBeNull();
+    expect(sidebarBox).not.toBeNull();
+    if (containerBox && headerBox && sidebarBox) {
+      // Desktop shell is capped at 1040px (256 sidebar + 16 gap + 768 content) and centered in 1280px
+      expect(Math.round(containerBox.width)).toBe(1040);
+      expect(Math.round(containerBox.x)).toBe(120);
+      // Header spans the full centered container (with 24px horizontal padding matching content) above sidebar + content
+      expect(Math.round(headerBox.width)).toBe(1040 - 48);
+      expect(sidebarBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+    }
+
+    // Last item on header aligns vertically with the end of the content on desktop
+    const syncBtnBox = await page.getByTestId('header-sync-button').boundingBox();
+    const searchWrapBox = await page.getByTestId('homework-search-input').evaluate((el) => {
+      const rect = el.parentElement?.getBoundingClientRect();
+      return rect ? { x: rect.x, width: rect.width } : null;
+    });
+    expect(syncBtnBox).not.toBeNull();
+    expect(searchWrapBox).not.toBeNull();
+    if (syncBtnBox && searchWrapBox && containerBox && sidebarBox) {
+      const isRtlLayout = sidebarBox.x > containerBox.x + 100;
+      if (isRtlLayout) {
+        expect(Math.abs(syncBtnBox.x - searchWrapBox.x)).toBeLessThanOrEqual(1);
+      } else {
+        expect(
+          Math.abs(syncBtnBox.x + syncBtnBox.width - (searchWrapBox.x + searchWrapBox.width))
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+
+    // Focusing an input on desktop web must not show a focus border/outline
+    const desktopSearchInput = page.getByTestId('homework-search-input');
+    await desktopSearchInput.focus();
+    const desktopFocusOutline = await desktopSearchInput.evaluate((el) => ({
+      outlineStyle: getComputedStyle(el).outlineStyle,
+      outlineWidth: getComputedStyle(el).outlineWidth,
+    }));
+    expect(desktopFocusOutline.outlineStyle === 'none' || desktopFocusOutline.outlineWidth === '0px').toBe(true);
+
+    // Sidebar has app background, no border, and card-colored active pill
+    const sidebarStyles = await page.evaluate(() => {
+      const sb = document.querySelector('[data-testid="desktop-sidebar"]') as HTMLElement | null;
+      const activeTab = document.querySelector('[data-testid="sidebar-tab-homework"]') as HTMLElement | null;
+      const hdr = document.querySelector('[data-testid="mobile-header"]') as HTMLElement | null;
+      return {
+        sidebarBg: sb ? getComputedStyle(sb).backgroundColor : null,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        sidebarBorderLeft: sb ? getComputedStyle(sb).borderLeftWidth : null,
+        sidebarBorderRight: sb ? getComputedStyle(sb).borderRightWidth : null,
+        activePillBg: activeTab ? getComputedStyle(activeTab).backgroundColor : null,
+        activePillBorderWidth: activeTab ? getComputedStyle(activeTab).borderTopWidth : null,
+        activePillBorderColor: activeTab ? getComputedStyle(activeTab).borderTopColor : null,
+        headerBorderBottom: hdr ? getComputedStyle(hdr).borderBottomWidth : null,
+        overflowY: getComputedStyle(document.body).overflowY,
+      };
+    });
+    expect(sidebarStyles.sidebarBg).toBe(sidebarStyles.bodyBg);
+    expect(sidebarStyles.sidebarBorderLeft).toBe('0px');
+    expect(sidebarStyles.sidebarBorderRight).toBe('0px');
+    expect(sidebarStyles.activePillBg).toBe('rgb(255, 255, 255)');
+    expect(sidebarStyles.activePillBorderWidth).toBe('1px');
+    expect(sidebarStyles.activePillBorderColor).toBe('rgb(214, 221, 230)');
+
+    // Common version footer is visible and centered on desktop
+    await expect(page.getByTestId('web-version-footer')).toBeVisible();
+    await expect(page.getByTestId('app-version-text')).toHaveText(/^v\d+\.\d+\.\d+/);
+    expect(sidebarStyles.headerBorderBottom).toBe('0px');
+    expect(sidebarStyles.overflowY).not.toBe('hidden');
+
+    // Navigate to Settings (long scrollable page) and scroll down
+    await page.getByTestId('sidebar-tab-settings').click();
+    await expect(page.getByTestId('settings-theme-selector')).toBeVisible();
+
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    // Header scrolls out with content while sticky sidebar freezes at top: 0
+    const scrolledHeaderBox = await header.boundingBox();
+    const scrolledSidebarBox = await sidebar.boundingBox();
+    expect(scrolledHeaderBox).not.toBeNull();
+    expect(scrolledSidebarBox).not.toBeNull();
+    if (scrolledHeaderBox && scrolledSidebarBox) {
+      expect(scrolledHeaderBox.y).toBeLessThan(0);
+      expect(Math.round(scrolledSidebarBox.y)).toBe(0);
+    }
+
+    // Scroll back up and verify theme-color / color-scheme / body background sync on desktop
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByTestId('settings-theme-selector').click();
     await page.getByText(/^(כהה|Dark)$/).click();
 

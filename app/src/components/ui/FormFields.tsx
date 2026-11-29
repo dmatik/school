@@ -63,6 +63,11 @@ export function FieldLabel({
   );
 }
 
+const WEB_NO_FOCUS_OUTLINE: ViewStyle | null =
+  Platform.OS === 'web'
+    ? ({ outlineStyle: 'none', outlineWidth: 0 } as any)
+    : null;
+
 export function FilledInput({
   style,
   forceLtr,
@@ -94,6 +99,7 @@ export function FilledInput({
           writingDirection: forceLtr ? 'ltr' : writingDirection,
           opacity: editable === false ? 0.5 : 1,
         },
+        WEB_NO_FOCUS_OUTLINE,
         style,
       ]}
     />
@@ -165,6 +171,7 @@ export function IconInput({
             textAlign: forceLtr ? 'left' : textAlign,
             writingDirection: forceLtr ? 'ltr' : undefined,
           },
+          WEB_NO_FOCUS_OUTLINE,
           style,
         ]}
       />
@@ -402,7 +409,11 @@ export function SearchInput({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={palette.mutedForeground}
-        style={[styles.searchField, { color: palette.foreground, textAlign }]}
+        style={[
+          styles.searchField,
+          { color: palette.foreground, textAlign },
+          WEB_NO_FOCUS_OUTLINE,
+        ]}
       />
       {value.length > 0 && (
         <Pressable
@@ -477,6 +488,7 @@ export function SelectField({
           backgroundColor: triggerBg,
           opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
+        WEB_NO_FOCUS_OUTLINE,
       ]}
     >
       <Text

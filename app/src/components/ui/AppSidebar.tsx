@@ -16,11 +16,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
 import { useDirection } from '../../i18n';
 import { SIDEBAR_WIDTH } from '../../hooks/useResponsiveLayout';
-import { formatSystemDateTime } from '../../lib/dateUtils';
-import { UserAvatar } from './Badges';
-import { SyncButton } from './Buttons';
 import { ModalLayer } from './ModalPortal';
-import type { User } from '../../../../shared/types';
 
 export interface SidebarNavItem {
   id: string;
@@ -29,15 +25,10 @@ export interface SidebarNavItem {
 }
 
 export interface AppSidebarProps {
-  currentUser: User;
   activeTab: string;
   onSelectTab: (id: string) => void;
-  onPressAccount: () => void;
   navItems: SidebarNavItem[];
-  onPressSync: () => void;
-  syncing?: boolean;
-  syncSuccess?: boolean;
-  lastSyncedAt?: string | null;
+  sticky?: boolean;
   testID?: string;
 }
 
@@ -59,7 +50,7 @@ export function SidebarNavButton({
   const hoverBg = isDark
     ? 'rgba(255, 255, 255, 0.06)'
     : 'rgba(15, 23, 42, 0.05)';
-  const activeBg = hoverBg;
+  const activeBg = palette.card;
   const activeIconFill = isDark
     ? 'rgba(87, 158, 224, 0.24)'
     : 'rgba(59, 130, 196, 0.18)';
@@ -80,6 +71,7 @@ export function SidebarNavButton({
             : hovered
             ? hoverBg
             : 'transparent',
+          borderColor: active ? palette.border : 'transparent',
           opacity: pressed ? 0.85 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
@@ -110,142 +102,61 @@ export function SidebarNavButton({
 }
 
 export function AppSidebar({
-  currentUser,
   activeTab,
   onSelectTab,
-  onPressAccount,
   navItems,
-  onPressSync,
-  syncing = false,
-  syncSuccess = false,
-  lastSyncedAt,
+  sticky = false,
   testID = 'desktop-sidebar',
 }: AppSidebarProps) {
-  const { t } = useTranslation();
-  const { palette, isDark } = useTheme();
-  const { flexRow, textAlign, isRTL } = useDirection();
+  const { palette } = useTheme();
   const insets = useSafeAreaInsets();
+  const isStickyWeb = sticky && Platform.OS === 'web';
 
-  const displayName = currentUser.firstName
-    ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim()
-    : currentUser.username;
+  const navButtons = navItems.map((item) => (
+    <SidebarNavButton
+      key={item.id}
+      testID={`sidebar-tab-${item.id}`}
+      active={activeTab === item.id}
+      onPress={() => onSelectTab(item.id)}
+      icon={item.icon}
+      label={item.label}
+    />
+  ));
 
-  const formattedSync = lastSyncedAt ? formatSystemDateTime(lastSyncedAt) : '';
-
-  const sideBorderStyle = isRTL
-    ? { borderLeftWidth: 1, borderLeftColor: palette.border }
-    : { borderRightWidth: 1, borderRightColor: palette.border };
+  const drawerSafeAreaWebStyle =
+    !isStickyWeb && Platform.OS === 'web'
+      ? ({
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+        } as any)
+      : null;
 
   return (
     <View
       testID={testID}
       style={[
         styles.sidebar,
-        sideBorderStyle,
+        isStickyWeb ? [styles.sidebarStickyWeb, { overflowY: 'auto' } as any] : styles.sidebarFullHeight,
         {
           width: SIDEBAR_WIDTH,
-          backgroundColor: isDark ? 'rgba(25, 32, 46, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
+          backgroundColor: palette.background,
+          paddingTop: isStickyWeb ? 0 : insets.top,
+          paddingBottom: isStickyWeb ? 0 : insets.bottom,
         },
+        drawerSafeAreaWebStyle,
       ]}
     >
-      {/* Header: Avatar + App Title + Display Name */}
-      <View
-        style={[
-          styles.header,
-          {
-            flexDirection: flexRow,
-            borderBottomColor: palette.border,
-          },
-        ]}
-      >
-        <Pressable
-          testID="sidebar-account-button"
-          accessibilityLabel={t('common.account')}
-          accessibilityRole="button"
-          onPress={onPressAccount}
-          style={({ pressed }) => [
-            styles.avatarBtn,
-            { opacity: pressed ? 0.8 : 1 },
-            Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,
-          ]}
+      {isStickyWeb ? (
+        <View style={styles.navList}>{navButtons}</View>
+      ) : (
+        <ScrollView
+          style={styles.navScroll}
+          contentContainerStyle={styles.navList}
+          showsVerticalScrollIndicator={false}
         >
-          <UserAvatar
-            user={currentUser}
-            size={36}
-            activeRing={activeTab === 'account'}
-          />
-        </Pressable>
-
-        <View style={styles.headerTextWrap}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.appTitle,
-              { color: palette.primary, textAlign },
-            ]}
-          >
-            {t('common.app_title')}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.displayName,
-              { color: palette.mutedForeground, textAlign },
-            ]}
-          >
-            {displayName}
-          </Text>
-        </View>
-      </View>
-
-      {/* Navigation Items */}
-      <ScrollView
-        style={styles.navScroll}
-        contentContainerStyle={styles.navList}
-        showsVerticalScrollIndicator={false}
-      >
-        {navItems.map((item) => (
-          <SidebarNavButton
-            key={item.id}
-            testID={`sidebar-tab-${item.id}`}
-            active={activeTab === item.id}
-            onPress={() => onSelectTab(item.id)}
-            icon={item.icon}
-            label={item.label}
-          />
-        ))}
-      </ScrollView>
-
-      {/* Footer: Sync + Last Synced + Version */}
-      <View
-        style={[
-          styles.footer,
-          {
-            flexDirection: flexRow,
-            borderTopColor: palette.border,
-            backgroundColor: isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(248, 250, 252, 0.65)',
-          },
-        ]}
-      >
-        <View style={[styles.footerSyncGroup, { flexDirection: flexRow }]}>
-          <SyncButton
-            testID="sidebar-sync-button"
-            syncing={syncing}
-            success={syncSuccess}
-            onPress={onPressSync}
-          />
-          {formattedSync ? (
-            <Text
-              numberOfLines={1}
-              style={[styles.lastSynced, { color: palette.mutedForeground }]}
-            >
-              {formattedSync}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+          {navButtons}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -254,7 +165,6 @@ export function AppSidebarDrawer({
   visible,
   onClose,
   onSelectTab,
-  onPressAccount,
   ...sidebarProps
 }: AppSidebarProps & {
   visible: boolean;
@@ -333,7 +243,10 @@ export function AppSidebarDrawer({
     >
       <View
         testID="mobile-sidebar-drawer"
-        style={styles.drawerRoot}
+        style={[
+          styles.drawerRoot,
+          Platform.OS === 'web' ? styles.drawerRootWeb : null,
+        ]}
         pointerEvents={visible ? 'auto' : 'none'}
       >
         <Animated.View style={[StyleSheet.absoluteFill, styles.drawerBackdrop, { opacity: progress }]}>
@@ -360,10 +273,6 @@ export function AppSidebarDrawer({
               onSelectTab(id);
               onClose();
             }}
-            onPressAccount={() => {
-              onPressAccount();
-              onClose();
-            }}
           />
         </Animated.View>
       </View>
@@ -374,31 +283,15 @@ export function AppSidebarDrawer({
 const styles = StyleSheet.create({
   sidebar: {
     flexShrink: 0,
+  },
+  sidebarFullHeight: {
     height: '100%',
   },
-  header: {
-    padding: 16,
-    borderBottomWidth: 1,
-    alignItems: 'center',
-    gap: 12,
-  },
-  avatarBtn: {
-    borderRadius: 999,
-    flexShrink: 0,
-  },
-  headerTextWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  appTitle: {
-    fontSize: 18,
-    letterSpacing: -0.3,
-    ...heeboFont('800'),
-  },
-  displayName: {
-    fontSize: 12,
-    ...heeboFont('500'),
+  sidebarStickyWeb: {
+    position: 'sticky' as any,
+    top: 0,
+    alignSelf: 'flex-start',
+    maxHeight: '100dvh' as any,
   },
   navScroll: {
     flex: 1,
@@ -411,6 +304,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderRadius: 999,
+    borderWidth: 1,
     alignItems: 'center',
     gap: 12,
   },
@@ -418,27 +312,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
   },
-  footer: {
-    padding: 12,
-    borderTopWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  footerSyncGroup: {
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    minWidth: 0,
-  },
-  lastSynced: {
-    fontSize: 10,
-    ...heeboFont('400'),
-    flexShrink: 1,
-  },
   drawerRoot: {
     flex: 1,
     position: 'relative',
+  },
+  drawerRootWeb: {
+    position: 'fixed' as any,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '100lvh' as any,
+    minHeight: '100%',
   },
   drawerBackdrop: {
     backgroundColor: 'rgba(15, 23, 42, 0.42)',
