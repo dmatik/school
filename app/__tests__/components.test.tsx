@@ -343,6 +343,8 @@ describe('Mobile & Desktop Shared UI Components', () => {
           : getByTestId('sidebar-tab-homework').props.style
       );
       expect(activeTabStyle.backgroundColor).toBe(LIGHT_PALETTE.card);
+      expect(activeTabStyle.borderWidth).toBe(1);
+      expect(activeTabStyle.borderColor).toBe(LIGHT_PALETTE.border);
 
       fireEvent.press(getByText('Incidents'));
       expect(onSelectTab).toHaveBeenCalledWith('incidents');

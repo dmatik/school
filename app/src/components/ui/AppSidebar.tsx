@@ -71,6 +71,7 @@ export function SidebarNavButton({
             : hovered
             ? hoverBg
             : 'transparent',
+          borderColor: active ? palette.border : 'transparent',
           opacity: pressed ? 0.85 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
@@ -303,6 +304,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderRadius: 999,
+    borderWidth: 1,
     alignItems: 'center',
     gap: 12,
   },

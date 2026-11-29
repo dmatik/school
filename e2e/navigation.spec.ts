@@ -341,6 +341,8 @@ test.describe('Navigation Flow', () => {
         sidebarBorderLeft: sb ? getComputedStyle(sb).borderLeftWidth : null,
         sidebarBorderRight: sb ? getComputedStyle(sb).borderRightWidth : null,
         activePillBg: activeTab ? getComputedStyle(activeTab).backgroundColor : null,
+        activePillBorderWidth: activeTab ? getComputedStyle(activeTab).borderTopWidth : null,
+        activePillBorderColor: activeTab ? getComputedStyle(activeTab).borderTopColor : null,
         headerBorderBottom: hdr ? getComputedStyle(hdr).borderBottomWidth : null,
         overflowY: getComputedStyle(document.body).overflowY,
       };
@@ -349,6 +351,8 @@ test.describe('Navigation Flow', () => {
     expect(sidebarStyles.sidebarBorderLeft).toBe('0px');
     expect(sidebarStyles.sidebarBorderRight).toBe('0px');
     expect(sidebarStyles.activePillBg).toBe('rgb(255, 255, 255)');
+    expect(sidebarStyles.activePillBorderWidth).toBe('1px');
+    expect(sidebarStyles.activePillBorderColor).toBe('rgb(214, 221, 230)');
     expect(sidebarStyles.headerBorderBottom).toBe('0px');
     expect(sidebarStyles.overflowY).not.toBe('hidden');
 
