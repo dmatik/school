@@ -12,6 +12,8 @@ import { AppSidebar, AppSidebarDrawer } from '../src/components/ui/AppSidebar';
 import {
   LiquidDock,
   getDockBottomMargin,
+  getDockShadowStopOpacity,
+  getDockShadowStyle,
   getDockTopBorderColor,
 } from '../src/components/ui/LiquidDock';
 import {
@@ -422,8 +424,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
       setWindowWidth(390);
       expect(getDockBottomMargin(0)).toBe(4);
       expect(getDockBottomMargin(34)).toBe(28);
-      expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.06)');
-      expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.08)');
+      expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.10)');
+      expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.12)');
+      expect(getDockShadowStyle(false)).toBeUndefined();
+      expect(getDockShadowStopOpacity(false)).toBe(0.025);
+      expect(getDockShadowStopOpacity(true)).toBe(0.1);
 
       const onSelect = jest.fn();
       const fiveItems = [
@@ -440,6 +445,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(StyleSheet.flatten(topBorder.props.style).backgroundColor).toBe(
         getDockTopBorderColor(false)
       );
+      expect(StyleSheet.flatten(topBorder.props.style).height).toBe(1);
       expect(getByText('Homework')).toBeTruthy();
       expect(getByText('Admin')).toBeTruthy();
       fireEvent.press(getByText('Schedule'));
