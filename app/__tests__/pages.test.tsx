@@ -7,6 +7,7 @@ import { IncidentsScreen } from '../src/screens/IncidentsScreen';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
 import { AccountScreen } from '../src/screens/AccountScreen';
 import * as api from '../src/lib/api';
+import * as passkeyLib from '../src/lib/passkey';
 import type { User, WebtopConfig, HomeworkItem, Incident } from '../../shared/types';
 
 const parentUser: User = {
@@ -355,10 +356,10 @@ describe('Mobile & Web Application Screens', () => {
   });
 
   describe('AccountScreen', () => {
-    it('renders profile inputs, updates profile via PUT /api/auth/profile, and triggers logout', async () => {
+    it('renders sections collapsed by default, expands profile to update via PUT /api/auth/profile, and triggers logout', async () => {
       const onLogout = jest.fn();
       const onUserUpdated = jest.fn();
-      const { getByDisplayValue, getByTestId, getAllByText } = render(
+      const { getByDisplayValue, queryByDisplayValue, getByTestId, getAllByText } = render(
         <TestProviders>
           <AccountScreen
             currentUser={parentUser}
@@ -367,6 +368,12 @@ describe('Mobile & Web Application Screens', () => {
           />
         </TestProviders>
       );
+
+      expect(getByTestId('account-profile-card')).toBeTruthy();
+      expect(getByTestId('account-password-card')).toBeTruthy();
+      expect(queryByDisplayValue('Dana')).toBeNull();
+
+      fireEvent.press(getByTestId('account-profile-header'));
 
       await waitFor(() => {
         expect(getByDisplayValue('Dana')).toBeTruthy();
@@ -385,6 +392,50 @@ describe('Mobile & Web Application Screens', () => {
 
       fireEvent.press(getByTestId('logout-button'));
       expect(onLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('expands password and passkeys sections and opens add-passkey modal from toolbar button', async () => {
+      const isSupportedSpy = jest
+        .spyOn(passkeyLib, 'isPasskeySupported')
+        .mockResolvedValue(true);
+      const fetchPasskeysSpy = jest
+        .spyOn(passkeyLib, 'fetchUserPasskeys')
+        .mockResolvedValue([]);
+
+      try {
+        const { getByTestId, queryByTestId, getByText } = render(
+          <TestProviders>
+            <AccountScreen
+              currentUser={parentUser}
+              onUserUpdated={jest.fn()}
+              onLogout={jest.fn()}
+            />
+          </TestProviders>
+        );
+
+        await waitFor(() => {
+          expect(getByTestId('account-passkeys-card')).toBeTruthy();
+        });
+
+        expect(queryByTestId('add-passkey-button')).toBeNull();
+        fireEvent.press(getByTestId('account-password-header'));
+        expect(getByText(/סיסמה נוכחית|current password/i)).toBeTruthy();
+
+        fireEvent.press(getByTestId('account-passkeys-header'));
+
+        await waitFor(() => {
+          expect(getByTestId('add-passkey-button')).toBeTruthy();
+        });
+
+        fireEvent.press(getByTestId('add-passkey-button'));
+
+        await waitFor(() => {
+          expect(getByTestId('passkey-name-input')).toBeTruthy();
+        });
+      } finally {
+        isSupportedSpy.mockRestore();
+        fetchPasskeysSpy.mockRestore();
+      }
     });
   });
 });
