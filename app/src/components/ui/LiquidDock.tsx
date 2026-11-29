@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   StyleSheet,
 } from 'react-native';
-import Svg, { Circle, Defs, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,22 @@ export function getDockBottomMargin(insetBottom: number): number {
 }
 
 export function getDockTopBorderColor(isDark: boolean): string {
-  return isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)';
+  return isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.10)';
+}
+
+export function getDockShadowStyle(isDark: boolean) {
+  if (Platform.OS === 'web') {
+    return {
+      boxShadow: isDark
+        ? '0 -1px 6px rgba(0, 0, 0, 0.10)'
+        : '0 -1px 6px rgba(15, 23, 42, 0.025)',
+    };
+  }
+  return undefined;
+}
+
+export function getDockShadowStopOpacity(isDark: boolean): number {
+  return isDark ? 0.1 : 0.025;
 }
 
 function SettingsActiveIcon({
@@ -105,6 +120,7 @@ export function LiquidDock({
   const dockInnerWidth = Math.max(screenWidth - horizontalPadding * 2, 240);
   const scrollableItemWidth = Math.floor(dockInnerWidth / 5);
 
+  const dockShadowGradientId = useId();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const tabLayouts = useRef<Record<string, { x: number; width: number }>>({});
   const [visualActive, setVisualActive] = useState(activeId);
@@ -196,8 +212,33 @@ export function LiquidDock({
       pointerEvents={isHidden ? 'none' : 'auto'}
       accessibilityElementsHidden={isHidden}
       importantForAccessibility={isHidden ? 'no-hide-descendants' : 'yes'}
-      style={[styles.wrapper, visibilityStyle]}
+      style={[styles.wrapper, getDockShadowStyle(isDark), visibilityStyle]}
     >
+      {Platform.OS !== 'web' ? (
+        <Svg
+          testID="mobile-dock-top-shadow"
+          pointerEvents="none"
+          width="100%"
+          height={6}
+          style={styles.topShadow}
+        >
+          <Defs>
+            <LinearGradient id={dockShadowGradientId} x1="0" y1="0" x2="0" y2="1">
+              <Stop
+                offset="0"
+                stopColor={isDark ? '#000000' : '#0f172a'}
+                stopOpacity={0}
+              />
+              <Stop
+                offset="1"
+                stopColor={isDark ? '#000000' : '#0f172a'}
+                stopOpacity={getDockShadowStopOpacity(isDark)}
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="6" fill={`url(#${dockShadowGradientId})`} />
+        </Svg>
+      ) : null}
       <View
         testID="mobile-dock"
         accessibilityLabel={t('common.mobile_navigation')}
@@ -237,6 +278,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     zIndex: 30,
   },
+  topShadow: {
+    position: 'absolute',
+    top: -6,
+    left: 0,
+    right: 0,
+    height: 6,
+  },
   dock: {
     width: '100%',
     paddingTop: 6,
@@ -247,7 +295,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: Platform.OS === 'web' ? 1 : StyleSheet.hairlineWidth,
+    height: 1,
   },
   dockScroll: {
     flexGrow: 0,

@@ -705,9 +705,12 @@ const styles = StyleSheet.create({
   },
   registeredPasskeyNameRow: {
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
+    rowGap: 4,
   },
   registeredPasskeyName: {
+    flexShrink: 1,
     fontSize: 14,
     ...heeboFont('600'),
   },
