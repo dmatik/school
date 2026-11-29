@@ -101,6 +101,7 @@ export function SectionCard({
   };
 
   const childArray = React.Children.toArray(children);
+  const stackActionBelow = Boolean(collapsible && !isWide && action);
 
   const headerInner = (
     <>
@@ -140,10 +141,21 @@ export function SectionCard({
             {description}
           </Text>
         ) : null}
+        {stackActionBelow ? (
+          <View
+            testID="section-card-stacked-action"
+            style={[
+              styles.cardActionStacked,
+              { alignSelf: isRTL ? 'flex-end' : 'flex-start' },
+            ]}
+          >
+            {action}
+          </View>
+        ) : null}
       </View>
-      {(action || collapsible) ? (
+      {((!stackActionBelow && action) || collapsible) ? (
         <View style={[styles.cardAction, styles.cardActionRow, { flexDirection: flexRow }]}>
-          {action}
+          {!stackActionBelow ? action : null}
           {collapsible ? (
             isExpanded ? (
               <ChevronUp size={18} color={palette.mutedForeground} />
@@ -521,6 +533,9 @@ const styles = StyleSheet.create({
   },
   cardAction: {
     flexShrink: 0,
+  },
+  cardActionStacked: {
+    marginTop: 6,
   },
   cardActionRow: {
     alignItems: 'center',

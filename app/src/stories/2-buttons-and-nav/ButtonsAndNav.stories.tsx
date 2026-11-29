@@ -130,7 +130,7 @@ export const DockAndHeader: StoryObj = {
     const [active, setActive] = useState('homework');
     const { headerHeight, onScroll } = useScrollHeader('story-dock');
     return (
-      <View style={{ flex: 1, minHeight: 420 }}>
+      <View style={{ flex: 1, minHeight: 420, overflow: 'hidden' }}>
         <Animated.ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingTop: headerHeight + 12, paddingBottom: 140, gap: 10 }}

@@ -15,9 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
 import { useDirection } from '../../i18n';
-import { GlassBackdrop, getGlassShadow } from './GlassBackdrop';
+import { GlassBackdrop } from './GlassBackdrop';
 import { getScrollVisibilityWebStyle, useOptionalScrollHeader } from './ScrollHeaderContext';
-import { SlidingPill } from './SlidingPill';
 
 export interface DockTabItem {
   id: string;
@@ -26,7 +25,11 @@ export interface DockTabItem {
 }
 
 export function getDockBottomMargin(insetBottom: number): number {
-  return Math.max(insetBottom - 7, 21);
+  return Math.max(insetBottom - 6, 4);
+}
+
+export function getDockTopBorderColor(isDark: boolean): string {
+  return isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)';
 }
 
 function SettingsActiveIcon({
@@ -90,7 +93,7 @@ export function LiquidDock({
   const isHidden = hideOnScroll && Boolean(scrollCtx?.isScrolling);
   const visibilityStyle =
     Platform.OS === 'web'
-      ? getScrollVisibilityWebStyle(isHidden, 28, 0.96)
+      ? getScrollVisibilityWebStyle(isHidden, 28, 1)
       : { opacity: 1 };
   const inactiveColor = palette.foreground;
   const activeIconFill = isDark
@@ -98,32 +101,13 @@ export function LiquidDock({
     : 'rgba(59, 130, 196, 0.20)';
 
   const isScrollable = items.length > 5;
-  const isFiveOrMore = items.length >= 5;
-  const itemGap = 8;
-  const outerSpace = 8;
-  const maxDockWidth = Math.min(356, screenWidth - 24);
-  const dockInnerWidth = Math.max(maxDockWidth - 8 - outerSpace * 2, 240);
-  const visibleCount = isScrollable ? 5 : Math.max(items.length, 1);
-  const totalGaps = Math.max(visibleCount - 1, 0) * itemGap;
-  const itemWidth = isScrollable
-    ? Math.floor((dockInnerWidth - totalGaps) / 5)
-    : isFiveOrMore
-    ? Math.floor((dockInnerWidth - totalGaps) / items.length)
-    : Math.min(77, Math.floor((dockInnerWidth - totalGaps) / visibleCount));
+  const horizontalPadding = 8;
+  const dockInnerWidth = Math.max(screenWidth - horizontalPadding * 2, 240);
+  const scrollableItemWidth = Math.floor(dockInnerWidth / 5);
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-  const tabLayouts = useRef<Record<string, { x: number; width: number; height: number }>>({});
-  const [hasMeasured, setHasMeasured] = useState(false);
-  const [pillHeight, setPillHeight] = useState(0);
+  const tabLayouts = useRef<Record<string, { x: number; width: number }>>({});
   const [visualActive, setVisualActive] = useState(activeId);
-  const lastPressedRef = useRef<string | null>(null);
-  const hasActiveItem = items.some((item) => item.id === activeId);
-  const wasActiveRef = useRef(hasActiveItem);
-  const [pillState, setPillState] = useState({
-    x: 0,
-    visible: hasActiveItem,
-    animated: false,
-  });
 
   const scrollToLayout = useCallback(
     (layout: { x: number; width: number }) => {
@@ -137,156 +121,109 @@ export function LiquidDock({
 
   useEffect(() => {
     setVisualActive(activeId);
-
-    // If this change was already animated optimistically in handlePress, avoid re-triggering.
-    if (lastPressedRef.current === activeId) {
-      lastPressedRef.current = null;
-      return;
-    }
-    lastPressedRef.current = null;
-
     const layout = tabLayouts.current[activeId];
-    if (!hasActiveItem || !layout) {
-      setPillState((prev) => ({ ...prev, visible: false, animated: true }));
-      wasActiveRef.current = false;
-      return;
+    if (layout) {
+      scrollToLayout(layout);
     }
-
-    setPillState({
-      x: layout.x,
-      visible: true,
-      animated: hasMeasured && wasActiveRef.current,
-    });
-    if (!hasMeasured) setHasMeasured(true);
-    wasActiveRef.current = true;
-    scrollToLayout(layout);
-  }, [activeId, hasActiveItem, hasMeasured, scrollToLayout]);
+  }, [activeId, scrollToLayout]);
 
   const handlePress = (id: string) => {
     const layout = tabLayouts.current[id];
     if (layout) {
-      setPillState({
-        x: layout.x,
-        visible: true,
-        animated: hasMeasured && wasActiveRef.current,
-      });
-      if (!hasMeasured) setHasMeasured(true);
-      wasActiveRef.current = true;
       scrollToLayout(layout);
     }
-    lastPressedRef.current = id;
     setVisualActive(id);
     startTransition(() => {
       onSelect(id);
     });
   };
 
+  const renderTab = (item: DockTabItem) => {
+    const Icon = item.icon;
+    const active = item.id === visualActive;
+    return (
+      <Pressable
+        key={item.id}
+        testID={`dock-tab-${item.id}`}
+        accessibilityLabel={item.label}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        onPress={() => handlePress(item.id)}
+        onLayout={
+          isScrollable
+            ? (e) => {
+                const { x, width } = e.nativeEvent.layout;
+                tabLayouts.current[item.id] = { x, width };
+              }
+            : undefined
+        }
+        style={isScrollable ? { width: scrollableItemWidth } : styles.tabPressableFlex}
+      >
+        <View style={styles.tab}>
+          {active && item.id === 'settings' ? (
+            <SettingsActiveIcon
+              size={24}
+              color={palette.primary}
+              fill={activeIconFill}
+            />
+          ) : (
+            <Icon
+              size={24}
+              color={active ? palette.primary : inactiveColor}
+              fill={active ? activeIconFill : 'none'}
+            />
+          )}
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.tabLabel,
+              {
+                color: active ? palette.primary : inactiveColor,
+              },
+              heeboFont(active ? '600' : '500'),
+            ]}
+          >
+            {item.label}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  };
+
   return (
     <View
-      style={[
-        styles.wrapper,
-        { paddingBottom: getDockBottomMargin(insets.bottom) },
-      ]}
-      pointerEvents="box-none"
+      testID="mobile-dock-container"
+      pointerEvents={isHidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={isHidden}
+      importantForAccessibility={isHidden ? 'no-hide-descendants' : 'yes'}
+      style={[styles.wrapper, visibilityStyle]}
     >
       <View
-        testID="mobile-dock-container"
-        pointerEvents={isHidden ? 'none' : 'auto'}
-        accessibilityElementsHidden={isHidden}
-        importantForAccessibility={isHidden ? 'no-hide-descendants' : 'yes'}
-        style={[
-          styles.dockShadow,
-          {
-            maxWidth: maxDockWidth,
-          },
-          getGlassShadow(isDark),
-          visibilityStyle,
-        ]}
+        testID="mobile-dock"
+        accessibilityLabel={t('common.mobile_navigation')}
+        style={[styles.dock, { paddingBottom: getDockBottomMargin(insets.bottom) }]}
       >
+        <GlassBackdrop borderRadius={0} showBorder={false} />
         <View
-          testID="mobile-dock"
-          accessibilityLabel={t('common.mobile_navigation')}
-          style={styles.dock}
-        >
-          <GlassBackdrop />
+          testID="mobile-dock-top-border"
+          pointerEvents="none"
+          style={[styles.topBorder, { backgroundColor: getDockTopBorderColor(isDark) }]}
+        />
+        {isScrollable ? (
           <ScrollView
-              ref={scrollRef}
-              horizontal
-              scrollEnabled={isScrollable}
+            ref={scrollRef}
+            horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.dockScroll}
-            contentContainerStyle={[styles.dockContent, { flexDirection: flexRow }]}
+            contentContainerStyle={[styles.dockContentScrollable, { flexDirection: flexRow }]}
           >
-            {/* Core Animation (iOS) / Reanimated (Android & web) sliding pill */}
-            {hasMeasured && pillHeight > 0 && (
-              <SlidingPill
-                x={pillState.x - itemGap}
-                width={itemWidth + itemGap * 2}
-                height={pillHeight}
-                isDark={isDark}
-                visible={pillState.visible}
-                animated={pillState.animated}
-              />
-            )}
-
-            {items.map((item) => {
-              const Icon = item.icon;
-              const active = item.id === visualActive;
-              return (
-                <Pressable
-                  key={item.id}
-                  testID={`dock-tab-${item.id}`}
-                  accessibilityLabel={item.label}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => handlePress(item.id)}
-                  onLayout={(e) => {
-                    const { x, width, height } = e.nativeEvent.layout;
-                    const prev = tabLayouts.current[item.id];
-                    const changed = !prev || prev.x !== x || prev.width !== width;
-                    tabLayouts.current[item.id] = { x, width, height };
-                    if (height > 0 && Math.abs(height - pillHeight) > 0.5) {
-                      setPillHeight(height);
-                    }
-                    if (item.id === visualActive && (!hasMeasured || changed)) {
-                      setPillState({ x, visible: true, animated: false });
-                      if (!hasMeasured) setHasMeasured(true);
-                    }
-                  }}
-                  style={{ width: itemWidth }}
-                >
-                  <View style={styles.tab}>
-                    {active && item.id === 'settings' ? (
-                      <SettingsActiveIcon
-                        size={24}
-                        color={palette.primary}
-                        fill={activeIconFill}
-                      />
-                    ) : (
-                      <Icon
-                        size={24}
-                        color={active ? palette.primary : inactiveColor}
-                        fill={active ? activeIconFill : 'none'}
-                      />
-                    )}
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.tabLabel,
-                        {
-                          color: active ? palette.primary : inactiveColor,
-                        },
-                        heeboFont(active ? '600' : '500'),
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {items.map(renderTab)}
           </ScrollView>
-        </View>
+        ) : (
+          <View style={[styles.dockContent, { flexDirection: flexRow }]}>
+            {items.map(renderTab)}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -295,23 +232,22 @@ export function LiquidDock({
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    left: 12,
-    right: 12,
+    left: 0,
+    right: 0,
     bottom: 0,
-    alignItems: 'center',
     zIndex: 30,
   },
-  containerWidth: {
-    width: '100%',
-  },
-  dockShadow: {
-    borderRadius: 999,
-  },
   dock: {
-    borderRadius: 999,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
+    width: '100%',
+    paddingTop: 6,
     overflow: 'hidden',
+  },
+  topBorder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: Platform.OS === 'web' ? 1 : StyleSheet.hairlineWidth,
   },
   dockScroll: {
     flexGrow: 0,
@@ -319,16 +255,21 @@ const styles = StyleSheet.create({
   },
   dockContent: {
     alignItems: 'center',
-    position: 'relative',
     paddingHorizontal: 8,
-    gap: 8,
+    width: '100%',
+  },
+  dockContentScrollable: {
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  tabPressableFlex: {
+    flex: 1,
   },
   tab: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
+    paddingVertical: 5,
     paddingHorizontal: 2,
-    borderRadius: 999,
     gap: 2,
   },
   tabLabel: {
