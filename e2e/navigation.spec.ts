@@ -60,6 +60,8 @@ test.describe('Navigation Flow', () => {
     // Account shortcut in full-width top header
     await page.getByTestId('header-account-button').click();
     await expectDesktopTitle(/הגדרות חשבון|Account Settings/);
+    await expect(page.getByTestId('account-profile-card')).toBeVisible();
+    await expect(page.getByTestId('account-password-card')).toBeVisible();
     await expect(page.getByTestId('logout-button')).toBeVisible();
   });
 

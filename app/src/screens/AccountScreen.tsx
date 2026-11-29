@@ -31,7 +31,6 @@ import {
 import { formatShortDate } from '../lib/dateUtils';
 import { useDirection } from '../i18n';
 import { useTheme } from '../theme/ThemeContext';
-import { heeboFont } from '../theme/typography';
 import {
   NoticeBanner,
   SectionCard,
@@ -345,22 +344,18 @@ export function AccountScreen({
         scrollEventThrottle={16}
       >
         <InlineWebMobileHeader />
+        <View style={styles.innerStack}>
         {feedback ? (
           <NoticeBanner variant={feedback.variant} description={feedback.message} />
         ) : null}
 
-        <View
-          style={
-            isDesktop
-              ? { flexDirection: flexRow, gap: 16, alignItems: 'flex-start' }
-              : { gap: 16 }
-          }
-        >
         <SectionCard
-          style={isDesktop ? { flex: 1, minWidth: 0 } : undefined}
+          testID="account-profile-card"
+          headerTestID="account-profile-header"
           icon={UserIcon}
           title={t('account.personal_info')}
           description={t('account.personal_info_desc')}
+          collapsible
         >
           <View style={[styles.avatarRow, { flexDirection: flexRow }]}>
             <UserAvatar
@@ -445,10 +440,12 @@ export function AccountScreen({
         </SectionCard>
 
         <SectionCard
-          style={isDesktop ? { flex: 1, minWidth: 0 } : undefined}
+          testID="account-password-card"
+          headerTestID="account-password-header"
           icon={Lock}
           title={t('account.change_password')}
           description={t('account.change_password_desc')}
+          collapsible
         >
           <View style={{ gap: 6 }}>
             <FieldLabel label={t('account.current_password')} />
@@ -487,14 +484,29 @@ export function AccountScreen({
             onPress={handleChangePassword}
           />
         </SectionCard>
-        </View>
 
         {passkeySupported ? (
           <SectionCard
+            testID="account-passkeys-card"
+            headerTestID="account-passkeys-header"
             icon={Fingerprint}
             title={t('account.passkeys_title')}
             description={t('account.passkeys_desc')}
+            collapsible
+            divided
+            contentStyle={{ paddingTop: 6, paddingBottom: 8 }}
           >
+            <View style={[styles.toolbarRow, { flexDirection: flexRow }]}>
+              <Button
+                testID="add-passkey-button"
+                label={t('account.add_passkey')}
+                icon={Plus}
+                size="sm"
+                onPress={handleStartAddPasskey}
+                disabled={addingPasskey}
+              />
+            </View>
+
             {loadingPasskeys ? (
               <View style={styles.passkeysLoading}>
                 <ActivityIndicator size="small" color={palette.mutedForeground} />
@@ -504,50 +516,29 @@ export function AccountScreen({
                 icon={Fingerprint}
                 title={t('account.no_passkeys')}
                 description={t('account.no_passkeys_desc')}
-                action={
-                  <Button
-                    label={t('account.add_passkey')}
-                    variant="outline"
-                    icon={Plus}
-                    size="sm"
-                    onPress={handleStartAddPasskey}
-                    disabled={addingPasskey}
-                  />
-                }
               />
             ) : (
-              <View style={styles.passkeysList}>
-                {passkeys.map((p, index) => (
-                  <RegisteredPasskeyRow
-                    key={p.id}
-                    deviceName={p.deviceName}
-                    backedUp={Boolean(p.backedUp)}
-                    createdAtLabel={t('account.created_on', {
-                      date: formatShortDate(p.createdAt),
-                    })}
-                    lastUsedLabel={
-                      p.lastUsedAt
-                        ? t('account.last_used', {
-                            date: formatShortDate(p.lastUsedAt),
-                          })
-                        : null
-                    }
-                    showDivider={index > 0}
-                    deleteAccessibilityLabel={t('common.delete')}
-                    onDelete={() => setPasskeyToDelete(p)}
-                  />
-                ))}
-              </View>
+              passkeys.map((p) => (
+                <RegisteredPasskeyRow
+                  key={p.id}
+                  deviceName={p.deviceName}
+                  backedUp={Boolean(p.backedUp)}
+                  createdAtLabel={t('account.created_on', {
+                    date: formatShortDate(p.createdAt),
+                  })}
+                  lastUsedLabel={
+                    p.lastUsedAt
+                      ? t('account.last_used', {
+                          date: formatShortDate(p.lastUsedAt),
+                        })
+                      : null
+                  }
+                  showDivider={false}
+                  deleteAccessibilityLabel={t('common.delete')}
+                  onDelete={() => setPasskeyToDelete(p)}
+                />
+              ))
             )}
-            {!loadingPasskeys && passkeys.length > 0 ? (
-              <Button
-                testID="add-passkey-button"
-                label={t('account.add_passkey')}
-                icon={Plus}
-                onPress={handleStartAddPasskey}
-                disabled={addingPasskey}
-              />
-            ) : null}
           </SectionCard>
         ) : null}
 
@@ -558,6 +549,7 @@ export function AccountScreen({
           icon={LogOut}
           onPress={onLogout}
         />
+        </View>
       </ScreenScrollView>
 
       {/* Add Passkey Modal */}
@@ -629,7 +621,17 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 110,
-    gap: 14,
+  },
+  innerStack: {
+    width: '100%',
+    maxWidth: 768,
+    alignSelf: 'center',
+    gap: 16,
+  },
+  toolbarRow: {
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
   },
   avatarRow: {
     alignItems: 'center',
@@ -649,46 +651,6 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  passkeysList: {
-    marginVertical: -4,
-  },
-  passkeyRow: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    gap: 10,
-  },
-  passkeyRowInfo: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 12,
-    minWidth: 0,
-  },
-  passkeyIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  passkeyTextGroup: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  passkeyNameRow: {
-    alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  passkeyName: {
-    fontSize: 14,
-    ...heeboFont('600'),
-  },
-  passkeyMeta: {
-    fontSize: 12,
-    ...heeboFont('400'),
   },
   modalFooterRow: {
     gap: 10,
