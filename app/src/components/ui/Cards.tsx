@@ -301,6 +301,7 @@ export function AdminUserRow({
   user,
   isSelf,
   linkedChildName,
+  embedded = false,
   onEdit,
   onResetPassword,
   onDelete,
@@ -308,6 +309,7 @@ export function AdminUserRow({
   user: User;
   isSelf: boolean;
   linkedChildName?: string | null;
+  embedded?: boolean;
   onEdit: () => void;
   onResetPassword: () => void;
   onDelete: () => void;
@@ -318,8 +320,8 @@ export function AdminUserRow({
 
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
 
-  return (
-    <CardSurface style={styles.card}>
+  const content = (
+    <>
       <View style={[styles.topRow, { flexDirection: flexRow }]}>
         <UserAvatar user={user} size={38} />
         <View style={{ flex: 1 }}>
@@ -386,8 +388,14 @@ export function AdminUserRow({
           )}
         </View>
       </View>
-    </CardSurface>
+    </>
   );
+
+  if (embedded) {
+    return <View style={styles.embeddedUserRow}>{content}</View>;
+  }
+
+  return <CardSurface style={styles.card}>{content}</CardSurface>;
 }
 
 export function PasskeyAccountRow({
@@ -563,6 +571,10 @@ export function RegisteredPasskeyRow({
 const styles = StyleSheet.create({
   card: {
     padding: 14,
+    gap: 10,
+  },
+  embeddedUserRow: {
+    paddingVertical: 12,
     gap: 10,
   },
   hwTopRow: {

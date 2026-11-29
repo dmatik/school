@@ -6,7 +6,6 @@ import { HomeworkScreen } from '../src/screens/HomeworkScreen';
 import { IncidentsScreen } from '../src/screens/IncidentsScreen';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
 import { AccountScreen } from '../src/screens/AccountScreen';
-import { AdminScreen } from '../src/screens/AdminScreen';
 import * as api from '../src/lib/api';
 import type { User, WebtopConfig, HomeworkItem, Incident } from '../../shared/types';
 
@@ -263,9 +262,9 @@ describe('Mobile & Web Application Screens', () => {
   });
 
   describe('SettingsScreen', () => {
-    it('renders Webtop config, linked children, and triggers manual sync', async () => {
+    it('renders sections collapsed by default, expands Webtop config, and triggers manual sync', async () => {
       const onSyncCompleted = jest.fn();
-      const { getByText } = render(
+      const { getByText, queryByText, getByTestId } = render(
         <TestProviders>
           <SettingsScreen
             currentUser={parentUser}
@@ -274,6 +273,9 @@ describe('Mobile & Web Application Screens', () => {
           />
         </TestProviders>
       );
+
+      expect(queryByText(/נועה כהן/)).toBeNull();
+      fireEvent.press(getByTestId('settings-webtop-header'));
 
       await waitFor(() => {
         expect(getByText(/נועה כהן/)).toBeTruthy();
@@ -290,7 +292,7 @@ describe('Mobile & Web Application Screens', () => {
       });
     });
 
-    it('hides Webtop integration card for child accounts', async () => {
+    it('hides Webtop integration and Users sections for child accounts', async () => {
       const { queryByTestId } = render(
         <TestProviders>
           <SettingsScreen
@@ -302,7 +304,52 @@ describe('Mobile & Web Application Screens', () => {
       );
 
       await waitFor(() => {
+        expect(queryByTestId('settings-appearance-card')).toBeTruthy();
         expect(queryByTestId('settings-webtop-card')).toBeNull();
+        expect(queryByTestId('settings-users-card')).toBeNull();
+      });
+    });
+
+    it('hides Users section for regular parent accounts', async () => {
+      const { queryByTestId } = render(
+        <TestProviders>
+          <SettingsScreen
+            currentUser={parentUser}
+            syncTrigger={0}
+            onSyncCompleted={jest.fn()}
+          />
+        </TestProviders>
+      );
+
+      await waitFor(() => {
+        expect(queryByTestId('settings-webtop-card')).toBeTruthy();
+        expect(queryByTestId('settings-users-card')).toBeNull();
+      });
+    });
+
+    it('renders Users section for admin accounts, expands user list, and opens add-user modal', async () => {
+      const { getByText, queryByText, getByTestId } = render(
+        <TestProviders>
+          <SettingsScreen
+            currentUser={adminUser}
+            syncTrigger={0}
+            onSyncCompleted={jest.fn()}
+          />
+        </TestProviders>
+      );
+
+      expect(queryByText(/Dana Cohen/)).toBeNull();
+      fireEvent.press(getByTestId('settings-users-header'));
+
+      await waitFor(() => {
+        expect(getByText(/Dana Cohen/)).toBeTruthy();
+        expect(getByText(/Admin User/)).toBeTruthy();
+      });
+
+      fireEvent.press(getByTestId('add-user-btn'));
+
+      await waitFor(() => {
+        expect(getByText(/שם משתמש|username/i)).toBeTruthy();
       });
     });
   });
@@ -338,35 +385,6 @@ describe('Mobile & Web Application Screens', () => {
 
       fireEvent.press(getByTestId('logout-button'));
       expect(onLogout).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('AdminScreen', () => {
-    it('renders user list, filters by search, and opens add-user modal', async () => {
-      const { getByText, queryByText, getByTestId } = render(
-        <TestProviders mobileHeaderTab="admin">
-          <AdminScreen currentUser={adminUser} syncTrigger={0} />
-        </TestProviders>
-      );
-
-      await waitFor(() => {
-        expect(getByText(/Dana Cohen/)).toBeTruthy();
-        expect(getByText(/Admin User/)).toBeTruthy();
-      });
-
-      fireEvent.changeText(getByTestId('admin-search-input'), 'Dana');
-
-      await waitFor(() => {
-        expect(getByText(/Dana Cohen/)).toBeTruthy();
-        expect(queryByText(/Admin User/)).toBeNull();
-      });
-
-      fireEvent.changeText(getByTestId('admin-search-input'), '');
-      fireEvent.press(getByTestId('add-user-header-btn'));
-
-      await waitFor(() => {
-        expect(getByText(/שם משתמש|username/i)).toBeTruthy();
-      });
     });
   });
 });

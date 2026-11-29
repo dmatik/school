@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Platform,
+  Pressable,
   View,
   Text,
   StyleSheet,
@@ -9,7 +10,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { AlertCircle, type LucideIcon } from 'lucide-react-native';
+import { AlertCircle, ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react-native';
 import appConfig from '../../../app.json';
 import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
@@ -49,6 +50,11 @@ export function SectionCard({
   action,
   children,
   divided = false,
+  collapsible = false,
+  defaultExpanded = false,
+  expanded,
+  onExpandedChange,
+  headerTestID,
   style,
   headerStyle,
   contentStyle,
@@ -60,6 +66,11 @@ export function SectionCard({
   action?: React.ReactNode;
   children: React.ReactNode;
   divided?: boolean;
+  collapsible?: boolean;
+  defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  headerTestID?: string;
   style?: StyleProp<ViewStyle>;
   headerStyle?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
@@ -69,69 +80,128 @@ export function SectionCard({
   const { flexRow, textAlign, isRTL } = useDirection();
   const { width } = useWindowDimensions();
   const isWide = width >= 640;
-  const hasHeader = Boolean(title || Icon || action || description);
+  const hasHeader = Boolean(title || Icon || action || description || collapsible);
+
+  const [internalExpanded, setInternalExpanded] = React.useState(
+    collapsible ? defaultExpanded : true
+  );
+  const isExpanded = !collapsible
+    ? true
+    : expanded !== undefined
+    ? expanded
+    : internalExpanded;
+
+  const handleToggle = () => {
+    if (!collapsible) return;
+    const next = !isExpanded;
+    if (expanded === undefined) {
+      setInternalExpanded(next);
+    }
+    onExpandedChange?.(next);
+  };
 
   const childArray = React.Children.toArray(children);
 
-  return (
-    <CardSurface testID={testID} style={[styles.sectionCard, style]}>
-      {hasHeader && (
-        <View
-          style={[
-            styles.cardHeader,
-            {
-              borderBottomColor: palette.borderSubtle,
-              flexDirection: isWide ? flexRow : 'column',
-              alignItems: isWide
-                ? 'center'
-                : isRTL
-                ? 'flex-end'
-                : 'flex-start',
-              justifyContent: isWide ? 'space-between' : 'flex-start',
-            },
-            headerStyle,
-          ]}
-        >
-          <View
-            style={[
-              styles.cardHeaderMain,
-              {
+  const headerInner = (
+    <>
+      <View
+        style={[
+          styles.cardHeaderMain,
+          collapsible
+            ? { flex: 1 }
+            : {
                 flex: isWide ? 1 : undefined,
                 width: isWide ? undefined : '100%',
               },
-            ]}
-          >
-            {(Icon || title) && (
-              <View style={[styles.cardTitleRow, { flexDirection: flexRow }]}>
-                {Icon ? <Icon size={20} color={palette.primary} /> : null}
-                {title ? (
-                  <Text
-                    style={[
-                      styles.cardTitle,
-                      { color: palette.cardForeground, textAlign },
-                    ]}
-                  >
-                    {title}
-                  </Text>
-                ) : null}
-              </View>
-            )}
-            {description ? (
+        ]}
+      >
+        {(Icon || title) && (
+          <View style={[styles.cardTitleRow, { flexDirection: flexRow }]}>
+            {Icon ? <Icon size={20} color={palette.primary} /> : null}
+            {title ? (
               <Text
                 style={[
-                  styles.cardDesc,
-                  { color: palette.mutedForeground, textAlign },
+                  styles.cardTitle,
+                  { color: palette.cardForeground, textAlign },
                 ]}
               >
-                {description}
+                {title}
               </Text>
             ) : null}
           </View>
-          {action ? <View style={styles.cardAction}>{action}</View> : null}
+        )}
+        {description ? (
+          <Text
+            style={[
+              styles.cardDesc,
+              { color: palette.mutedForeground, textAlign },
+            ]}
+          >
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      {(action || collapsible) ? (
+        <View style={[styles.cardAction, styles.cardActionRow, { flexDirection: flexRow }]}>
+          {action}
+          {collapsible ? (
+            isExpanded ? (
+              <ChevronUp size={18} color={palette.mutedForeground} />
+            ) : (
+              <ChevronDown size={18} color={palette.mutedForeground} />
+            )
+          ) : null}
         </View>
-      )}
+      ) : null}
+    </>
+  );
 
-      {childArray.length > 0 && (
+  return (
+    <CardSurface testID={testID} style={[styles.sectionCard, style]}>
+      {hasHeader &&
+        (collapsible ? (
+          <Pressable
+            testID={headerTestID}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
+            onPress={handleToggle}
+            style={({ pressed }) => [
+              styles.cardHeader,
+              {
+                borderBottomColor: palette.borderSubtle,
+                borderBottomWidth: isExpanded ? 1 : 0,
+                flexDirection: flexRow,
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              },
+              pressed && { opacity: 0.78 },
+              headerStyle,
+            ]}
+          >
+            {headerInner}
+          </Pressable>
+        ) : (
+          <View
+            style={[
+              styles.cardHeader,
+              {
+                borderBottomColor: palette.borderSubtle,
+                flexDirection: isWide ? flexRow : 'column',
+                alignItems: isWide
+                  ? 'center'
+                  : isRTL
+                  ? 'flex-end'
+                  : 'flex-start',
+                justifyContent: isWide ? 'space-between' : 'flex-start',
+              },
+              headerStyle,
+            ]}
+          >
+            {headerInner}
+          </View>
+        ))}
+
+      {isExpanded && childArray.length > 0 && (
         <View
           style={[
             styles.cardContent,
@@ -451,6 +521,10 @@ const styles = StyleSheet.create({
   },
   cardAction: {
     flexShrink: 0,
+  },
+  cardActionRow: {
+    alignItems: 'center',
+    gap: 10,
   },
   cardContent: {
     padding: 16,

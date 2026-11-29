@@ -92,10 +92,11 @@ test.describe('Weekly Schedule Flow', () => {
     await page.setViewportSize({ width: 375, height: 667 });
 
     await page.getByTestId('header-menu-button').click();
-    await page.getByTestId('sidebar-tab-admin').click();
-    await expect(page.getByTestId('mobile-header-title')).toContainText(/ניהול מערכת|Administration/);
+    await page.getByTestId('sidebar-tab-settings').click();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/הגדרות|Settings/);
 
-    await page.getByTestId('add-user-header-btn').click();
+    await page.getByTestId('settings-users-header').click();
+    await page.getByTestId('add-user-btn').click();
 
     const modal = page.getByTestId('user-modal');
     await expect(modal).toBeVisible();

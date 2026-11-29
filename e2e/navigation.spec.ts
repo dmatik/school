@@ -24,7 +24,7 @@ test.describe('Navigation Flow', () => {
     cleanupAllTestUsers();
   });
 
-  test('admin user sees Homework, Incidents, Exams, Schedule, Settings, and Admin tabs', async ({ page }) => {
+  test('admin user sees Homework, Incidents, Exams, Schedule, and Settings tabs, plus Users section in Settings', async ({ page }) => {
     adminUser = createTestUser('admin');
     await loginWithUser(page, adminUser);
 
@@ -49,14 +49,13 @@ test.describe('Navigation Flow', () => {
     await page.getByTestId('sidebar-tab-schedule').click();
     await expectDesktopTitle(/מערכת שעות|Weekly Schedule/);
 
-    // Settings
+    // Settings (no standalone Admin tab)
+    await expect(page.getByTestId('sidebar-tab-admin')).not.toBeVisible();
     await page.getByTestId('sidebar-tab-settings').click();
     await expectDesktopTitle(/הגדרות|Settings/);
+    await expect(page.getByTestId('settings-appearance-card')).toBeVisible();
     await expect(page.getByTestId('settings-webtop-card')).toBeVisible();
-
-    // Admin
-    await page.getByTestId('sidebar-tab-admin').click();
-    await expectDesktopTitle(/ניהול מערכת|Administration/);
+    await expect(page.getByTestId('settings-users-card')).toBeVisible();
 
     // Account shortcut in full-width top header
     await page.getByTestId('header-account-button').click();
@@ -64,7 +63,7 @@ test.describe('Navigation Flow', () => {
     await expect(page.getByTestId('logout-button')).toBeVisible();
   });
 
-  test('regular user sees Homework, Incidents, Exams, Schedule, and Settings tabs but not Admin tab', async ({ page }) => {
+  test('regular user sees Homework, Incidents, Exams, Schedule, and Settings tabs but not Users section', async ({ page }) => {
     regularUser = createTestUser('user');
     await loginWithUser(page, regularUser);
 
@@ -84,9 +83,10 @@ test.describe('Navigation Flow', () => {
     await page.getByTestId('sidebar-tab-settings').click();
     await expectDesktopTitle(/הגדרות|Settings/);
     await expect(page.getByTestId('settings-webtop-card')).toBeVisible();
+    await expect(page.getByTestId('settings-users-card')).not.toBeVisible();
   });
 
-  test('child user sees Homework, Incidents, Exams, Schedule, and Settings, can use Settings without Webtop config, and does not see Admin tab', async ({ page }) => {
+  test('child user sees Homework, Incidents, Exams, Schedule, and Settings, can use Settings without Webtop config or Users section', async ({ page }) => {
     regularUser = createTestUser('user', 'child');
     await loginWithUser(page, regularUser);
 
@@ -103,18 +103,21 @@ test.describe('Navigation Flow', () => {
     await page.getByTestId('sidebar-tab-settings').click();
     await expectDesktopTitle(/הגדרות|Settings/);
 
-    // Appearance & Language settings must be visible
+    // Appearance & Language starts collapsed; expand to access selectors
+    await expect(page.getByTestId('settings-language-selector')).not.toBeVisible();
+    await page.getByTestId('settings-appearance-header').click();
     await expect(page.getByTestId('settings-language-selector')).toBeVisible();
     await expect(page.getByTestId('settings-theme-selector')).toBeVisible();
 
-    // Webtop configuration card must NOT be visible to child
+    // Webtop configuration and Users sections must NOT be visible to child
     await expect(page.getByTestId('settings-webtop-card')).not.toBeVisible();
+    await expect(page.getByTestId('settings-users-card')).not.toBeVisible();
 
     // Webtop Sync button remains available in top header
     await expect(page.getByTestId('header-sync-button')).toBeVisible();
   });
 
-  test('mobile view hides bottom dock, shows header hamburger menu that slides full-height sidebar, has floating Add User button on Admin and bottom Logout on Account', async ({ page }) => {
+  test('mobile view hides bottom dock, shows header hamburger menu that slides full-height sidebar, has Add User inside Settings Users section and bottom Logout on Account', async ({ page }) => {
     adminUser = createTestUser('admin');
     await loginWithUser(page, adminUser);
 
@@ -160,25 +163,17 @@ test.describe('Navigation Flow', () => {
     await expect(drawerSidebar).not.toBeVisible();
     await expect(page.getByTestId('desktop-page-header')).not.toBeVisible();
 
-    // Admin tab via slide-out sidebar
+    // Settings tab via slide-out sidebar -> expand Users section and open Add User modal
     await menuBtn.click();
-    await page.getByTestId('sidebar-tab-admin').click();
-    await expect(mobileTitle).toContainText(/ניהול מערכת|Administration/);
+    await page.getByTestId('sidebar-tab-settings').click();
+    await expect(mobileTitle).toContainText(/הגדרות|Settings/);
     await expect(drawerSidebar).not.toBeVisible();
     await expect(page.getByTestId('desktop-page-header')).not.toBeVisible();
 
-    // Round Add User button should be visible in mobile header at 36x36 matching avatar
-    const headerAddUserBtn = page.getByTestId('add-user-header-btn');
-    await expect(headerAddUserBtn).toBeVisible();
-    const addBtnBox = await headerAddUserBtn.boundingBox();
-    expect(addBtnBox).not.toBeNull();
-    if (addBtnBox && accountBtnBox) {
-      expect(Math.round(addBtnBox.width)).toBe(36);
-      expect(Math.round(addBtnBox.height)).toBe(36);
-      expect(Math.round(addBtnBox.width)).toBe(Math.round(accountBtnBox.width));
-      expect(Math.round(addBtnBox.height)).toBe(Math.round(accountBtnBox.height));
-    }
-    await headerAddUserBtn.click();
+    await page.getByTestId('settings-users-header').click();
+    const addUserBtn = page.getByTestId('add-user-btn');
+    await expect(addUserBtn).toBeVisible();
+    await addUserBtn.click();
     await expect(page.getByTestId('user-modal')).toBeVisible();
     await page.getByTestId('create-user-cancel').click();
 
@@ -221,10 +216,13 @@ test.describe('Navigation Flow', () => {
     await expect(page.getByTestId('web-version-footer')).toBeVisible();
     await expect(page.getByTestId('app-version-text')).toHaveText(/^v\d+\.\d+\.\d+/);
 
-    // Navigate to Settings (long scrollable page)
+    // Navigate to Settings and expand sections (long scrollable page)
     await page.getByTestId('header-menu-button').click();
     await page.getByTestId('sidebar-tab-settings').click();
     await expect(page.getByTestId('desktop-sidebar')).not.toBeVisible();
+    await page.getByTestId('settings-appearance-header').click();
+    await page.getByTestId('settings-webtop-header').click();
+    await page.getByTestId('settings-users-header').click();
     await expect(page.getByTestId('settings-theme-selector')).toBeVisible();
 
     // Scroll the top-level document and verify window.scrollY advances
@@ -364,8 +362,11 @@ test.describe('Navigation Flow', () => {
     expect(sidebarStyles.headerBorderBottom).toBe('0px');
     expect(sidebarStyles.overflowY).not.toBe('hidden');
 
-    // Navigate to Settings (long scrollable page) and scroll down
+    // Navigate to Settings, expand sections (long scrollable page), and scroll down
     await page.getByTestId('sidebar-tab-settings').click();
+    await page.getByTestId('settings-appearance-header').click();
+    await page.getByTestId('settings-webtop-header').click();
+    await page.getByTestId('settings-users-header').click();
     await expect(page.getByTestId('settings-theme-selector')).toBeVisible();
 
     await page.evaluate(() => window.scrollTo(0, 260));

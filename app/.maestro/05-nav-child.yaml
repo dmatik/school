@@ -27,11 +27,15 @@ appId: com.dmatik.school
     id: "dock-tab-settings"
 - assertVisible:
     text: "הגדרות|Settings"
+- tapOn:
+    id: "settings-appearance-header"
 - assertVisible:
     id: "settings-language-selector"
 - assertVisible:
     id: "settings-theme-selector"
 - assertNotVisible:
     id: "settings-webtop-card"
+- assertNotVisible:
+    id: "settings-users-card"
 - assertNotVisible:
     text: "חיבור למערכת Webtop|Webtop Integration"
