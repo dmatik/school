@@ -40,6 +40,7 @@ import {
   useScrollHeader,
 } from './src/components/ui/MobileHeader';
 import { AppSidebar, AppSidebarDrawer, type SidebarNavItem } from './src/components/ui/AppSidebar';
+import { WebVersionFooter } from './src/components/ui/Surfaces';
 import { LiquidDock, type DockTabItem } from './src/components/ui/LiquidDock';
 import { AndroidBlurTarget, AndroidBlurTargetProvider } from './src/components/ui/GlassBackdrop';
 import { ModalPortalProvider } from './src/components/ui/ModalPortal';
@@ -429,6 +430,7 @@ function AppShell() {
             />
             <WebMobileHeaderProvider value={null}>{contentNode}</WebMobileHeaderProvider>
           </View>
+          <WebVersionFooter />
         </View>
       ) : (
         <>
@@ -460,6 +462,7 @@ function AppShell() {
           >
             {contentNode}
           </WebMobileHeaderProvider>
+          {isWeb ? <WebVersionFooter /> : null}
         </>
       )}
 

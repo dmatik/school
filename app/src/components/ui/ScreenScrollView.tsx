@@ -28,7 +28,7 @@ export const ScreenScrollView = forwardRef<any, ScreenScrollViewProps>(
   ) {
     if (Platform.OS === 'web') {
       return (
-        <View style={[styles.webContainer, contentContainerStyle]}>
+        <View style={[styles.webContainer, contentContainerStyle, styles.webBottomPadding]}>
           {children}
         </View>
       );
@@ -53,5 +53,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
+  },
+  webBottomPadding: {
+    paddingBottom: 24,
   },
 });

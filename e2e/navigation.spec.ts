@@ -217,6 +217,10 @@ test.describe('Navigation Flow', () => {
     }));
     expect(mobileFocusOutline.outlineStyle === 'none' || mobileFocusOutline.outlineWidth === '0px').toBe(true);
 
+    // Common version footer is visible on web mobile too
+    await expect(page.getByTestId('web-version-footer')).toBeVisible();
+    await expect(page.getByTestId('app-version-text')).toHaveText(/^v\d+\.\d+\.\d+/);
+
     // Navigate to Settings (long scrollable page)
     await page.getByTestId('header-menu-button').click();
     await page.getByTestId('sidebar-tab-settings').click();
@@ -353,6 +357,10 @@ test.describe('Navigation Flow', () => {
     expect(sidebarStyles.activePillBg).toBe('rgb(255, 255, 255)');
     expect(sidebarStyles.activePillBorderWidth).toBe('1px');
     expect(sidebarStyles.activePillBorderColor).toBe('rgb(214, 221, 230)');
+
+    // Common version footer is visible and centered on desktop
+    await expect(page.getByTestId('web-version-footer')).toBeVisible();
+    await expect(page.getByTestId('app-version-text')).toHaveText(/^v\d+\.\d+\.\d+/);
     expect(sidebarStyles.headerBorderBottom).toBe('0px');
     expect(sidebarStyles.overflowY).not.toBe('hidden');
 

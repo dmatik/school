@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   View,
   Text,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { AlertCircle, type LucideIcon } from 'lucide-react-native';
+import appConfig from '../../../app.json';
 import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
 import { useDirection } from '../../i18n';
@@ -398,6 +400,24 @@ export function SectionDateHeader({ title }: { title: string }) {
   );
 }
 
+export function WebVersionFooter() {
+  const { palette } = useTheme();
+  if (Platform.OS !== 'web') {
+    return null;
+  }
+
+  return (
+    <View testID="web-version-footer" style={styles.webVersionFooter}>
+      <Text
+        testID="app-version-text"
+        style={[styles.webVersionText, { color: palette.mutedForeground }]}
+      >
+        {`v${appConfig.expo.version}`}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   cardSurface: {
     borderRadius: 16,
@@ -540,5 +560,18 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     letterSpacing: -0.35,
     ...heeboFont('600'),
+  },
+  webVersionFooter: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 4,
+    paddingBottom: 20,
+  },
+  webVersionText: {
+    fontSize: 12,
+    textAlign: 'center',
+    ...heeboFont('400'),
   },
 });

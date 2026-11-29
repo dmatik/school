@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   View,
   Text,
   Pressable,
@@ -605,14 +606,16 @@ export function SettingsScreen({
           </SectionCard>
         )}
 
-        <View style={styles.versionRow}>
-          <Text
-            testID="app-version-text"
-            style={[styles.versionText, { color: palette.mutedForeground }]}
-          >
-            {`v${appConfig.expo.version}`}
-          </Text>
-        </View>
+        {Platform.OS !== 'web' && (
+          <View style={styles.versionRow}>
+            <Text
+              testID="app-version-text"
+              style={[styles.versionText, { color: palette.mutedForeground }]}
+            >
+              {`v${appConfig.expo.version}`}
+            </Text>
+          </View>
+        )}
       </View>
 
       {!isChild && (
