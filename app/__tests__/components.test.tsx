@@ -7,7 +7,7 @@ import { TestProviders } from './testHelpers';
 import { PageHeader } from '../src/components/ui/PageHeader';
 import { MobileHeader } from '../src/components/ui/MobileHeader';
 import { GlassBackdrop } from '../src/components/ui/GlassBackdrop';
-import { LIGHT_PALETTE } from '../src/lib/colors';
+import { DARK_PALETTE, LIGHT_PALETTE } from '../src/lib/colors';
 import { AppSidebar, AppSidebarDrawer } from '../src/components/ui/AppSidebar';
 import {
   LiquidDock,
@@ -67,6 +67,7 @@ import {
 } from '../src/components/ui/Cards';
 import { ScheduleTable } from '../src/components/ui/ScheduleTable';
 import { LiquidDatePicker, DatePickerField } from '../src/components/ui/LiquidDatePicker';
+import { SlidingPill, PILL_COLORS } from '../src/components/ui/SlidingPill';
 import i18n from '../src/i18n';
 import type {
   User,
@@ -300,6 +301,55 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(hasBorderStyle(withBorder.toJSON())).toBe(true);
       expect(hasBorderStyle(withoutBorder.toJSON())).toBe(false);
     });
+
+    it('uses light app background RGB with 0.58 transparency in light mode', () => {
+      expect(LIGHT_PALETTE.background).toBe('#f6f7fc');
+      expect(LIGHT_PALETTE.glassBg).toBe('rgba(246, 247, 252, 0.58)');
+
+      const tree = render(
+        <TestProviders>
+          <GlassBackdrop borderRadius={0} showBorder={false} />
+        </TestProviders>
+      ).toJSON();
+
+      const hasBgStyle = (node: any): boolean => {
+        const flat = RN.StyleSheet.flatten(node?.props?.style);
+        if (flat?.backgroundColor === LIGHT_PALETTE.glassBg) {
+          return true;
+        }
+        const children = Array.isArray(node?.children) ? node.children : [];
+        return children.some(hasBgStyle);
+      };
+
+      expect(hasBgStyle(tree)).toBe(true);
+    });
+
+    it('uses dark app background RGB with 0.56 transparency in dark mode', () => {
+      const schemeSpy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
+      try {
+        expect(DARK_PALETTE.background).toBe('#090d16');
+        expect(DARK_PALETTE.glassBg).toBe('rgba(9, 13, 22, 0.56)');
+
+        const tree = render(
+          <TestProviders>
+            <GlassBackdrop borderRadius={0} showBorder={false} />
+          </TestProviders>
+        ).toJSON();
+
+        const hasBgStyle = (node: any): boolean => {
+          const flat = RN.StyleSheet.flatten(node?.props?.style);
+          if (flat?.backgroundColor === DARK_PALETTE.glassBg) {
+            return true;
+          }
+          const children = Array.isArray(node?.children) ? node.children : [];
+          return children.some(hasBgStyle);
+        };
+
+        expect(hasBgStyle(tree)).toBe(true);
+      } finally {
+        schemeSpy.mockRestore();
+      }
+    });
   });
 
   describe('AppSidebar, LiquidDock & LiquidTabs', () => {
@@ -470,6 +520,29 @@ describe('Mobile & Desktop Shared UI Components', () => {
       await waitFor(() => {
         expect(onChange).toHaveBeenCalledWith('c1');
       });
+    });
+
+    it('renders SlidingPill in dark mode with app background color', () => {
+      expect(PILL_COLORS.dark).toEqual({
+        color: 'rgb(9, 13, 22)',
+        alpha: 1,
+        rgba: 'rgba(9, 13, 22, 1)',
+      });
+
+      const tree = render(
+        <SlidingPill x={0} width={80} height={32} isDark={true} />
+      ).toJSON();
+
+      const hasPillBg = (node: any): boolean => {
+        const flat = RN.StyleSheet.flatten(node?.props?.style);
+        if (flat?.backgroundColor === 'rgb(9, 13, 22)') {
+          return true;
+        }
+        const children = Array.isArray(node?.children) ? node.children : [];
+        return children.some(hasPillBg);
+      };
+
+      expect(hasPillBg(tree)).toBe(true);
     });
   });
 

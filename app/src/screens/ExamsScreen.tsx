@@ -127,7 +127,7 @@ export function ExamsScreen({
           if (!matchesId && !matchesName) return false;
         }
         if (period === 'future' && examDate < today) return false;
-        if (period === 'past' && examDate >= today) return false;
+        if (period === 'past' && examDate > today) return false;
         if (q) {
           const hay = `${ex.name || ''} ${ex.description || ''} ${ex.studentName || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;

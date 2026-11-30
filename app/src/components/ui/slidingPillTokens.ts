@@ -11,9 +11,9 @@ export const PILL_COLORS = {
     rgba: 'rgba(15, 23, 42, 0.08)',
   },
   dark: {
-    color: 'rgb(6, 10, 18)',
-    alpha: 0.55,
-    rgba: 'rgba(6, 10, 18, 0.55)',
+    color: 'rgb(9, 13, 22)',
+    alpha: 1,
+    rgba: 'rgba(9, 13, 22, 1)',
   },
 } as const;
 
