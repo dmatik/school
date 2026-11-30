@@ -475,11 +475,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
       setWindowWidth(390);
       expect(getDockBottomMargin(0)).toBe(4);
       expect(getDockBottomMargin(34)).toBe(28);
-      expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.10)');
+      expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.13)');
       expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.16)');
       expect(getDockShadowStyle(false)).toBeUndefined();
-      expect(getDockShadowStopOpacity(false)).toBe(0.025);
-      expect(getDockShadowStopOpacity(true)).toBe(0.1);
+      expect(getDockShadowStopOpacity(false)).toBe(0.012);
+      expect(getDockShadowStopOpacity(true)).toBe(0.05);
 
       const onSelect = jest.fn();
       const fiveItems = [
@@ -496,20 +496,19 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(StyleSheet.flatten(topBorder.props.style).backgroundColor).toBe(
         getDockTopBorderColor(false)
       );
-      expect(StyleSheet.flatten(topBorder.props.style).height).toBe(1);
+      expect(StyleSheet.flatten(topBorder.props.style).height).toBe(StyleSheet.hairlineWidth);
       expect(getByText('Homework')).toBeTruthy();
       expect(getByText('Admin')).toBeTruthy();
       fireEvent.press(getByText('Schedule'));
       expect(onSelect).toHaveBeenCalledWith('schedule');
     });
 
-    it('uses hairline top border on native mobile in dark mode matching header border', () => {
+    it('uses hairline top border on native mobile in both modes and 1px on web', () => {
       const originalOS = RN.Platform.OS;
       RN.Platform.OS = 'ios';
       const schemeSpy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
       try {
-        expect(getDockTopBorderHeight(false)).toBe(1);
-        expect(getDockTopBorderHeight(true)).toBe(StyleSheet.hairlineWidth);
+        expect(getDockTopBorderHeight()).toBe(StyleSheet.hairlineWidth);
 
         const { getByTestId } = render(
           <TestProviders>
@@ -520,6 +519,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
         const flat = StyleSheet.flatten(topBorder.props.style);
         expect(flat.backgroundColor).toBe('rgba(255, 255, 255, 0.16)');
         expect(flat.height).toBe(StyleSheet.hairlineWidth);
+
+        RN.Platform.OS = 'web';
+        expect(getDockTopBorderHeight()).toBe(1);
       } finally {
         schemeSpy.mockRestore();
         RN.Platform.OS = originalOS;

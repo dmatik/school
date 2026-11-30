@@ -29,26 +29,26 @@ export function getDockBottomMargin(insetBottom: number): number {
 }
 
 export function getDockTopBorderColor(isDark: boolean): string {
-  return isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.10)';
+  return isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.13)';
 }
 
-export function getDockTopBorderHeight(isDark: boolean): number {
-  return isDark && Platform.OS !== 'web' ? StyleSheet.hairlineWidth : 1;
+export function getDockTopBorderHeight(): number {
+  return Platform.OS !== 'web' ? StyleSheet.hairlineWidth : 1;
 }
 
 export function getDockShadowStyle(isDark: boolean) {
   if (Platform.OS === 'web') {
     return {
       boxShadow: isDark
-        ? '0 -1px 6px rgba(0, 0, 0, 0.10)'
-        : '0 -1px 6px rgba(15, 23, 42, 0.025)',
+        ? '0 -2px 10px rgba(0, 0, 0, 0.05)'
+        : '0 -2px 10px rgba(15, 23, 42, 0.012)',
     };
   }
   return undefined;
 }
 
 export function getDockShadowStopOpacity(isDark: boolean): number {
-  return isDark ? 0.1 : 0.025;
+  return isDark ? 0.05 : 0.012;
 }
 
 function SettingsActiveIcon({
@@ -223,7 +223,7 @@ export function LiquidDock({
           testID="mobile-dock-top-shadow"
           pointerEvents="none"
           width="100%"
-          height={6}
+          height={8}
           style={styles.topShadow}
         >
           <Defs>
@@ -240,7 +240,7 @@ export function LiquidDock({
               />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="6" fill={`url(#${dockShadowGradientId})`} />
+          <Rect x="0" y="0" width="100%" height="8" fill={`url(#${dockShadowGradientId})`} />
         </Svg>
       ) : null}
       <View
@@ -256,7 +256,7 @@ export function LiquidDock({
             styles.topBorder,
             {
               backgroundColor: getDockTopBorderColor(isDark),
-              height: getDockTopBorderHeight(isDark),
+              height: getDockTopBorderHeight(),
             },
           ]}
         />
@@ -290,10 +290,10 @@ const styles = StyleSheet.create({
   },
   topShadow: {
     position: 'absolute',
-    top: -6,
+    top: -8,
     left: 0,
     right: 0,
-    height: 6,
+    height: 8,
   },
   dock: {
     width: '100%',
