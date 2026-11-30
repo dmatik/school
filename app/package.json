@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/heebo": "^0.4.2",
