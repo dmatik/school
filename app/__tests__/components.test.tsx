@@ -15,6 +15,7 @@ import {
   getDockShadowStopOpacity,
   getDockShadowStyle,
   getDockTopBorderColor,
+  getDockTopBorderHeight,
 } from '../src/components/ui/LiquidDock';
 import {
   Button,
@@ -475,7 +476,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getDockBottomMargin(0)).toBe(4);
       expect(getDockBottomMargin(34)).toBe(28);
       expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.10)');
-      expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.12)');
+      expect(getDockTopBorderColor(true)).toBe('rgba(255, 255, 255, 0.16)');
       expect(getDockShadowStyle(false)).toBeUndefined();
       expect(getDockShadowStopOpacity(false)).toBe(0.025);
       expect(getDockShadowStopOpacity(true)).toBe(0.1);
@@ -500,6 +501,29 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Admin')).toBeTruthy();
       fireEvent.press(getByText('Schedule'));
       expect(onSelect).toHaveBeenCalledWith('schedule');
+    });
+
+    it('uses hairline top border on native mobile in dark mode matching header border', () => {
+      const originalOS = RN.Platform.OS;
+      RN.Platform.OS = 'ios';
+      const schemeSpy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
+      try {
+        expect(getDockTopBorderHeight(false)).toBe(1);
+        expect(getDockTopBorderHeight(true)).toBe(StyleSheet.hairlineWidth);
+
+        const { getByTestId } = render(
+          <TestProviders>
+            <LiquidDock items={navItems} activeId="homework" onSelect={jest.fn()} />
+          </TestProviders>
+        );
+        const topBorder = getByTestId('mobile-dock-top-border');
+        const flat = StyleSheet.flatten(topBorder.props.style);
+        expect(flat.backgroundColor).toBe('rgba(255, 255, 255, 0.16)');
+        expect(flat.height).toBe(StyleSheet.hairlineWidth);
+      } finally {
+        schemeSpy.mockRestore();
+        RN.Platform.OS = originalOS;
+      }
     });
 
     it('renders LiquidTabs and invokes onChange when switching tabs', async () => {
