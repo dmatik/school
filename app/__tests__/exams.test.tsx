@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { format } from 'date-fns';
 import { TestProviders, mockJsonResponse } from './testHelpers';
 import { ExamsScreen } from '../src/screens/ExamsScreen';
 import * as api from '../src/lib/api';
@@ -150,6 +151,44 @@ describe('ExamsScreen', () => {
       expect(getByText('היסטוריה')).toBeTruthy();
       expect(getByText(/98/)).toBeTruthy();
       expect(queryByText('מתמטיקה')).toBeNull();
+    });
+  });
+
+  it('displays today exam on both Future and Past filters', async () => {
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const todayExam: ExamItem = {
+      id: 'ex-today-1',
+      childId: 'c1',
+      studentName: 'נועה כהן',
+      name: 'ספרות',
+      date: todayStr,
+      description: 'מבחן היום',
+    };
+
+    apiFetchSpy.mockImplementation(async (path: string, opts?: any) => {
+      if (path === '/api/webtop/config') return mockJsonResponse(multiChildConfig);
+      if (path.startsWith('/api/exams') && (!opts || opts.method === 'GET')) {
+        return mockJsonResponse([...sampleExams, todayExam]);
+      }
+      return mockJsonResponse({});
+    });
+
+    const { getByText } = render(
+      <TestProviders>
+        <ExamsScreen currentUser={parentUser} syncTrigger={0} />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('ספרות')).toBeTruthy();
+      expect(getByText('מתמטיקה')).toBeTruthy();
+    });
+
+    fireEvent.press(getByText('עבר'));
+
+    await waitFor(() => {
+      expect(getByText('ספרות')).toBeTruthy();
+      expect(getByText('היסטוריה')).toBeTruthy();
     });
   });
 
