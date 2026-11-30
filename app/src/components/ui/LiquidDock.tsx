@@ -29,7 +29,11 @@ export function getDockBottomMargin(insetBottom: number): number {
 }
 
 export function getDockTopBorderColor(isDark: boolean): string {
-  return isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.10)';
+  return isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.10)';
+}
+
+export function getDockTopBorderHeight(isDark: boolean): number {
+  return isDark && Platform.OS !== 'web' ? StyleSheet.hairlineWidth : 1;
 }
 
 export function getDockShadowStyle(isDark: boolean) {
@@ -248,7 +252,13 @@ export function LiquidDock({
         <View
           testID="mobile-dock-top-border"
           pointerEvents="none"
-          style={[styles.topBorder, { backgroundColor: getDockTopBorderColor(isDark) }]}
+          style={[
+            styles.topBorder,
+            {
+              backgroundColor: getDockTopBorderColor(isDark),
+              height: getDockTopBorderHeight(isDark),
+            },
+          ]}
         />
         {isScrollable ? (
           <ScrollView
