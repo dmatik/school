@@ -86,10 +86,14 @@ function AppShell() {
     account: 0,
   });
   const activeTabRef = useRef<AppTab>(activeTab);
+  const visitedTabsRef = useRef<Set<AppTab>>(visitedTabs);
   const activeHeaderAction = useActiveMobileHeaderAction(activeTab);
   useEffect(() => {
     activeTabRef.current = activeTab;
   }, [activeTab]);
+  useEffect(() => {
+    visitedTabsRef.current = visitedTabs;
+  }, [visitedTabs]);
 
   // Case 2 (Return from Background): silently refresh only the currently visible tab
   useEffect(() => {
@@ -104,15 +108,50 @@ function AppShell() {
   const [webDrawerPhase, setWebDrawerPhase] = useState<
     'closed' | 'opening' | 'open' | 'closing-prep' | 'closing'
   >('closed');
+  const [pendingWebMobileTab, setPendingWebMobileTab] = useState<AppTab | null>(null);
+  const pendingWebMobileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const webSidebarPanelRef = useRef<ComponentRef<typeof View>>(null);
 
+  const clearPendingWebMobileNav = useCallback(() => {
+    if (pendingWebMobileTimerRef.current) {
+      clearTimeout(pendingWebMobileTimerRef.current);
+      pendingWebMobileTimerRef.current = null;
+    }
+    setPendingWebMobileTab(null);
+  }, []);
+
+  const commitTabSelection = useCallback(
+    (nextTab: AppTab, recordHistory = true) => {
+      const currentActive = activeTabRef.current;
+      switchTabScroll(nextTab);
+      const alreadyVisited = visitedTabsRef.current.has(nextTab);
+      if (!alreadyVisited) {
+        const nextVisited = new Set(visitedTabsRef.current);
+        nextVisited.add(nextTab);
+        visitedTabsRef.current = nextVisited;
+        setVisitedTabs(nextVisited);
+      } else if (nextTab !== currentActive) {
+        // Case 3 (Dock tab switch): silently refresh only the newly selected tab
+        setTabSyncTriggers((prev) => ({ ...prev, [nextTab]: prev[nextTab] + 1 }));
+      }
+      if (recordHistory && nextTab !== currentActive) {
+        tabHistoryRef.current = [...tabHistoryRef.current.slice(-15), currentActive];
+      }
+      activeTabRef.current = nextTab;
+      setActiveTab(nextTab);
+      void refreshConfig(false);
+    },
+    [switchTabScroll, refreshConfig]
+  );
+
   useEffect(() => {
     if (isDesktop) {
+      clearPendingWebMobileNav();
       setSidebarOpen(false);
       setWebDrawerPhase('closed');
     }
-  }, [isDesktop]);
+  }, [isDesktop, clearPendingWebMobileNav]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || isDesktop) return;
@@ -124,6 +163,7 @@ function AppShell() {
         setWebDrawerPhase('open');
       }, 250);
     } else {
+      clearPendingWebMobileNav();
       setWebDrawerPhase((prev) => {
         if (prev === 'closed') return 'closed';
         if (prev === 'open') return 'closing-prep';
@@ -134,7 +174,7 @@ function AppShell() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [sidebarOpen, isDesktop]);
+  }, [sidebarOpen, isDesktop, clearPendingWebMobileNav]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || isDesktop) return;
@@ -187,6 +227,7 @@ function AppShell() {
   useEffect(() => {
     return () => {
       if (syncSuccessTimerRef.current) clearTimeout(syncSuccessTimerRef.current);
+      if (pendingWebMobileTimerRef.current) clearTimeout(pendingWebMobileTimerRef.current);
     };
   }, []);
 
@@ -239,22 +280,33 @@ function AppShell() {
 
   const selectTab = useCallback(
     (nextTab: AppTab, recordHistory = true) => {
+      const isWebMobileDrawerActive =
+        Platform.OS === 'web' &&
+        !isDesktop &&
+        (sidebarOpen || webDrawerPhase !== 'closed');
+
+      if (isWebMobileDrawerActive) {
+        clearPendingWebMobileNav();
+        // Step 1: update the sidebar item highlight immediately
+        setPendingWebMobileTab(nextTab);
+        // Step 2: update header & TabPane and retrieve data
+        pendingWebMobileTimerRef.current = setTimeout(() => {
+          commitTabSelection(nextTab, recordHistory);
+          // Step 3: slide back the sidebar
+          pendingWebMobileTimerRef.current = setTimeout(() => {
+            pendingWebMobileTimerRef.current = null;
+            setPendingWebMobileTab(null);
+            setSidebarOpen(false);
+          }, 40);
+        }, 16);
+        return;
+      }
+
+      clearPendingWebMobileNav();
       setSidebarOpen(false);
-      switchTabScroll(nextTab);
-      const alreadyVisited = visitedTabs.has(nextTab);
-      if (!alreadyVisited) {
-        setVisitedTabs((prev) => new Set(prev).add(nextTab));
-      } else if (nextTab !== activeTab) {
-        // Case 3 (Dock tab switch): silently refresh only the newly selected tab
-        setTabSyncTriggers((prev) => ({ ...prev, [nextTab]: prev[nextTab] + 1 }));
-      }
-      if (recordHistory && nextTab !== activeTab) {
-        tabHistoryRef.current = [...tabHistoryRef.current.slice(-15), activeTab];
-      }
-      setActiveTab(nextTab);
-      void refreshConfig(false);
+      commitTabSelection(nextTab, recordHistory);
     },
-    [switchTabScroll, visitedTabs, activeTab, refreshConfig]
+    [isDesktop, sidebarOpen, webDrawerPhase, clearPendingWebMobileNav, commitTabSelection]
   );
 
   const handleLoginSuccess = (serverUrl: string, token: string, user: User) => {
@@ -262,19 +314,27 @@ function AppShell() {
     setActiveSession(serverUrl, token);
     setCurrentUser(user);
     tabHistoryRef.current = [];
-    setVisitedTabs(new Set(['homework']));
+    clearPendingWebMobileNav();
+    const initialVisited = new Set<AppTab>(['homework']);
+    visitedTabsRef.current = initialVisited;
+    setVisitedTabs(initialVisited);
+    activeTabRef.current = 'homework';
     setActiveTab('homework');
   };
 
   const handleLogout = useCallback(async () => {
     resetScroll();
+    clearPendingWebMobileNav();
     setSidebarOpen(false);
     await clearAuthOnly();
     setCurrentUser(null);
     tabHistoryRef.current = [];
-    setVisitedTabs(new Set(['homework']));
+    const initialVisited = new Set<AppTab>(['homework']);
+    visitedTabsRef.current = initialVisited;
+    setVisitedTabs(initialVisited);
+    activeTabRef.current = 'homework';
     setActiveTab('homework');
-  }, [resetScroll]);
+  }, [resetScroll, clearPendingWebMobileNav]);
 
   useEffect(() => {
     setOnUnauthorizedHandler(() => {
@@ -576,7 +636,7 @@ function AppShell() {
                 style={[styles.mobileWebSidebarPanel, webSidebarPanelStyle]}
               >
                 <AppSidebar
-                  activeTab={activeTab}
+                  activeTab={pendingWebMobileTab ?? activeTab}
                   onSelectTab={(id) => selectTab(id as AppTab)}
                   navItems={sidebarItems}
                   inDrawer
