@@ -40,7 +40,12 @@ jobs:
         run: |
           CURRENT_VER=$(node -p "require('./node_modules/expo/package.json').version")
           MAJOR=$(echo "$CURRENT_VER" | cut -d. -f1)
-          LATEST_IN_SDK=$(npm view "expo@^${MAJOR}.0.0" version)
+          LATEST_IN_SDK=$(npm view "expo@^${MAJOR}.0.0" version --json | node -e "
+            const d = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+            const list = (Array.isArray(d) ? d : [d]).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+            list.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            console.log(list[list.length - 1] || '');
+          ")
           echo "Current expo: $CURRENT_VER, latest in SDK $MAJOR: $LATEST_IN_SDK"
           if [ -n "$LATEST_IN_SDK" ] && [ "$LATEST_IN_SDK" != "$CURRENT_VER" ]; then
             npm install "expo@~${LATEST_IN_SDK}"
