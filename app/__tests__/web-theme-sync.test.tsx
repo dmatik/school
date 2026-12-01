@@ -119,7 +119,7 @@ describe('ThemeProvider web chrome synchronization', () => {
     const { doc, metaTags } = createFakeDocument();
     (globalThis as any).document = doc;
 
-    const screen = render(
+    const screen = await render(
       <ThemeProvider>
         <ThemeTestHarness />
       </ThemeProvider>
@@ -140,9 +140,7 @@ describe('ThemeProvider web chrome synchronization', () => {
     expect(doc.body.style.backgroundColor).toBe(LIGHT_PALETTE.background);
 
     // Switch to dark mode
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('set-dark'));
-    });
+    await fireEvent.press(screen.getByTestId('set-dark'));
 
     expect(screen.getByTestId('theme-state').props.children).toBe('dark');
     expect(getThemeMetas()).toHaveLength(1);
@@ -153,9 +151,7 @@ describe('ThemeProvider web chrome synchronization', () => {
     expect(doc.body.style.backgroundColor).toBe(DARK_PALETTE.background);
 
     // Switch back to light mode
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('set-light'));
-    });
+    await fireEvent.press(screen.getByTestId('set-light'));
 
     expect(screen.getByTestId('theme-state').props.children).toBe('light');
     expect(getThemeMetas()[0].getAttribute('content')).toBe(LIGHT_PALETTE.background);

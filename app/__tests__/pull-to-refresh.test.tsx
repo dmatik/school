@@ -35,14 +35,14 @@ function PullToRefreshHarness({
 describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
   const originalOS = Platform.OS;
 
-  afterEach(() => {
+  afterEach(async () => {
     Platform.OS = originalOS;
   });
 
-  it('triggers registered onRefresh on iOS when pulled past threshold and released', () => {
+  it('triggers registered onRefresh on iOS when pulled past threshold and released', async () => {
     Platform.OS = 'ios';
     const onRefresh = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <PullToRefreshHarness onRefresh={onRefresh} />
@@ -52,7 +52,7 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
 
     const scroll = getByTestId('ptr-scroll');
 
-    act(() => {
+    await act(async () => {
       scroll.props.onScrollBeginDrag();
       const handler = scroll.props.onScroll.__getHandler?.() ?? scroll.props.onScroll;
       handler({
@@ -68,10 +68,10 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('does not trigger onRefresh on iOS when pull distance is below threshold', () => {
+  it('does not trigger onRefresh on iOS when pull distance is below threshold', async () => {
     Platform.OS = 'ios';
     const onRefresh = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <PullToRefreshHarness onRefresh={onRefresh} />
@@ -81,7 +81,7 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
 
     const scroll = getByTestId('ptr-scroll');
 
-    act(() => {
+    await act(async () => {
       scroll.props.onScrollBeginDrag();
       const handler = scroll.props.onScroll.__getHandler?.() ?? scroll.props.onScroll;
       handler({
@@ -97,10 +97,10 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it('does not trigger duplicate onRefresh while already syncing', () => {
+  it('does not trigger duplicate onRefresh while already syncing', async () => {
     Platform.OS = 'ios';
     const onRefresh = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <PullToRefreshHarness onRefresh={onRefresh} syncing={true} />
@@ -110,7 +110,7 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
 
     const scroll = getByTestId('ptr-scroll');
 
-    act(() => {
+    await act(async () => {
       scroll.props.onScrollBeginDrag();
       const handler = scroll.props.onScroll.__getHandler?.() ?? scroll.props.onScroll;
       handler({
@@ -126,10 +126,10 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it('provides RefreshControl on Android and invokes onRefresh', () => {
+  it('provides RefreshControl on Android and invokes onRefresh', async () => {
     Platform.OS = 'android';
     const onRefresh = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <PullToRefreshHarness onRefresh={onRefresh} syncing={true} />
@@ -142,17 +142,17 @@ describe('Mobile Pull-to-Refresh (ScrollHeaderProvider)', () => {
     expect(refreshControl).toBeTruthy();
     expect(refreshControl.props.refreshing).toBe(true);
 
-    act(() => {
+    await act(async () => {
       refreshControl.props.onRefresh();
     });
 
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('disables bounce and RefreshControl on Web', () => {
+  it('disables bounce and RefreshControl on Web', async () => {
     Platform.OS = 'web';
     const onRefresh = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <PullToRefreshHarness onRefresh={onRefresh} />

@@ -129,8 +129,8 @@ const sampleIncidents: Incident[] = [
 describe('Mobile & Web Application Screens', () => {
   let apiFetchSpy: jest.SpyInstance;
 
-  beforeEach(() => {
-    act(() => {
+  beforeEach(async () => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
         screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
@@ -156,13 +156,13 @@ describe('Mobile & Web Application Screens', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     apiFetchSpy.mockRestore();
   });
 
   describe('HomeworkScreen', () => {
     it('renders homework items and filters by search query and child tab', async () => {
-      const { getByText, getByRole, queryByText, getByPlaceholderText } = render(
+      const { getByText, getByRole, queryByText, getByPlaceholderText } = await render(
         <TestProviders>
           <HomeworkScreen currentUser={parentUser} syncTrigger={0} />
         </TestProviders>
@@ -173,7 +173,7 @@ describe('Mobile & Web Application Screens', () => {
         expect(getByText('אנגלית')).toBeTruthy();
       });
 
-      fireEvent.press(getByRole('tab', { name: 'נועה' }));
+      await fireEvent.press(getByRole('tab', { name: 'נועה' }));
 
       await waitFor(
         () => {
@@ -183,8 +183,8 @@ describe('Mobile & Web Application Screens', () => {
         { timeout: 3000 }
       );
 
-      fireEvent.press(getByRole('tab', { name: 'הכל' }));
-      fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'אנגלית');
+      await fireEvent.press(getByRole('tab', { name: 'הכל' }));
+      await fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'אנגלית');
 
       await waitFor(() => {
         expect(getByText('אנגלית')).toBeTruthy();
@@ -199,7 +199,7 @@ describe('Mobile & Web Application Screens', () => {
         return mockJsonResponse({});
       });
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <HomeworkScreen currentUser={parentUser} syncTrigger={0} />
         </TestProviders>
@@ -213,7 +213,7 @@ describe('Mobile & Web Application Screens', () => {
 
   describe('IncidentsScreen', () => {
     it('renders incidents and filters by child tab and search query', async () => {
-      const { getByText, getByRole, queryByText, getByPlaceholderText } = render(
+      const { getByText, getByRole, queryByText, getByPlaceholderText } = await render(
         <TestProviders>
           <IncidentsScreen currentUser={parentUser} syncTrigger={0} />
         </TestProviders>
@@ -224,7 +224,7 @@ describe('Mobile & Web Application Screens', () => {
         expect(getByText('מדעים')).toBeTruthy();
       });
 
-      fireEvent.press(getByRole('tab', { name: 'יואב' }));
+      await fireEvent.press(getByRole('tab', { name: 'יואב' }));
 
       await waitFor(
         () => {
@@ -234,8 +234,8 @@ describe('Mobile & Web Application Screens', () => {
         { timeout: 3000 }
       );
 
-      fireEvent.press(getByRole('tab', { name: 'הכל' }));
-      fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), '5 דקות');
+      await fireEvent.press(getByRole('tab', { name: 'הכל' }));
+      await fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), '5 דקות');
 
       await waitFor(() => {
         expect(getByText('היסטוריה')).toBeTruthy();
@@ -250,7 +250,7 @@ describe('Mobile & Web Application Screens', () => {
         return mockJsonResponse({});
       });
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <IncidentsScreen currentUser={parentUser} syncTrigger={0} />
         </TestProviders>
@@ -265,7 +265,7 @@ describe('Mobile & Web Application Screens', () => {
   describe('SettingsScreen', () => {
     it('renders sections collapsed by default, expands Webtop config, and triggers manual sync', async () => {
       const onSyncCompleted = jest.fn();
-      const { getByText, queryByText, getByTestId } = render(
+      const { getByText, queryByText, getByTestId } = await render(
         <TestProviders>
           <SettingsScreen
             currentUser={parentUser}
@@ -276,14 +276,14 @@ describe('Mobile & Web Application Screens', () => {
       );
 
       expect(queryByText(/נועה כהן/)).toBeNull();
-      fireEvent.press(getByTestId('settings-webtop-header'));
+      await fireEvent.press(getByTestId('settings-webtop-header'));
 
       await waitFor(() => {
         expect(getByText(/נועה כהן/)).toBeTruthy();
         expect(getByText(/יואב כהן/)).toBeTruthy();
       });
 
-      fireEvent.press(getByText(/סנכרן עכשיו|sync now|סנכרן/i));
+      await fireEvent.press(getByText(/סנכרן עכשיו|sync now|סנכרן/i));
 
       await waitFor(() => {
         expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -294,7 +294,7 @@ describe('Mobile & Web Application Screens', () => {
     });
 
     it('hides Webtop integration and Users sections for child accounts', async () => {
-      const { queryByTestId } = render(
+      const { queryByTestId } = await render(
         <TestProviders>
           <SettingsScreen
             currentUser={childUser}
@@ -312,7 +312,7 @@ describe('Mobile & Web Application Screens', () => {
     });
 
     it('hides Users section for regular parent accounts', async () => {
-      const { queryByTestId } = render(
+      const { queryByTestId } = await render(
         <TestProviders>
           <SettingsScreen
             currentUser={parentUser}
@@ -329,7 +329,7 @@ describe('Mobile & Web Application Screens', () => {
     });
 
     it('renders Users section for admin accounts, expands user list, and opens add-user modal', async () => {
-      const { getByText, queryByText, getByTestId } = render(
+      const { getByText, queryByText, getByTestId } = await render(
         <TestProviders>
           <SettingsScreen
             currentUser={adminUser}
@@ -340,14 +340,14 @@ describe('Mobile & Web Application Screens', () => {
       );
 
       expect(queryByText(/Dana Cohen/)).toBeNull();
-      fireEvent.press(getByTestId('settings-users-header'));
+      await fireEvent.press(getByTestId('settings-users-header'));
 
       await waitFor(() => {
         expect(getByText(/Dana Cohen/)).toBeTruthy();
         expect(getByText(/Admin User/)).toBeTruthy();
       });
 
-      fireEvent.press(getByTestId('add-user-btn'));
+      await fireEvent.press(getByTestId('add-user-btn'));
 
       await waitFor(() => {
         expect(getByText(/שם משתמש|username/i)).toBeTruthy();
@@ -359,7 +359,7 @@ describe('Mobile & Web Application Screens', () => {
     it('renders sections collapsed by default, expands profile to update via PUT /api/auth/profile, and triggers logout', async () => {
       const onLogout = jest.fn();
       const onUserUpdated = jest.fn();
-      const { getByDisplayValue, queryByDisplayValue, getByTestId, getAllByText } = render(
+      const { getByDisplayValue, queryByDisplayValue, getByTestId, getAllByText } = await render(
         <TestProviders>
           <AccountScreen
             currentUser={parentUser}
@@ -373,15 +373,15 @@ describe('Mobile & Web Application Screens', () => {
       expect(getByTestId('account-password-card')).toBeTruthy();
       expect(queryByDisplayValue('Dana')).toBeNull();
 
-      fireEvent.press(getByTestId('account-profile-header'));
+      await fireEvent.press(getByTestId('account-profile-header'));
 
       await waitFor(() => {
         expect(getByDisplayValue('Dana')).toBeTruthy();
         expect(getByDisplayValue('Cohen')).toBeTruthy();
       });
 
-      fireEvent.changeText(getByDisplayValue('Dana'), 'Dina');
-      fireEvent.press(getAllByText(/שמירה|save/i)[0]);
+      await fireEvent.changeText(getByDisplayValue('Dana'), 'Dina');
+      await fireEvent.press(getAllByText(/שמירה|save/i)[0]);
 
       await waitFor(() => {
         expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -390,7 +390,7 @@ describe('Mobile & Web Application Screens', () => {
         );
       });
 
-      fireEvent.press(getByTestId('logout-button'));
+      await fireEvent.press(getByTestId('logout-button'));
       expect(onLogout).toHaveBeenCalledTimes(1);
     });
 
@@ -403,7 +403,7 @@ describe('Mobile & Web Application Screens', () => {
         .mockResolvedValue([]);
 
       try {
-        const { getByTestId, queryByTestId, getByText } = render(
+        const { getByTestId, queryByTestId, getByText } = await render(
           <TestProviders>
             <AccountScreen
               currentUser={parentUser}
@@ -418,16 +418,16 @@ describe('Mobile & Web Application Screens', () => {
         });
 
         expect(queryByTestId('add-passkey-button')).toBeNull();
-        fireEvent.press(getByTestId('account-password-header'));
+        await fireEvent.press(getByTestId('account-password-header'));
         expect(getByText(/סיסמה נוכחית|current password/i)).toBeTruthy();
 
-        fireEvent.press(getByTestId('account-passkeys-header'));
+        await fireEvent.press(getByTestId('account-passkeys-header'));
 
         await waitFor(() => {
           expect(getByTestId('add-passkey-button')).toBeTruthy();
         });
 
-        fireEvent.press(getByTestId('add-passkey-button'));
+        await fireEvent.press(getByTestId('add-passkey-button'));
 
         await waitFor(() => {
           expect(getByTestId('passkey-name-input')).toBeTruthy();

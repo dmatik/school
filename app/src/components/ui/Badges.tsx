@@ -94,7 +94,7 @@ export function StatusBadge({
   const { palette, isDark } = useTheme();
   const { flexRow } = useDirection();
 
-  let defaultIcon: LucideIcon | null = null;
+  let defaultIcon: LucideIcon | null;
   let colors: { bg: string; text: string };
   let isBold = false;
 

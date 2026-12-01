@@ -67,28 +67,28 @@ function fireScroll(scrollNode: any, y: number) {
 describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
   const originalOS = Platform.OS;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.useFakeTimers();
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 2, fontScale: 1 },
       });
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.useRealTimers();
     Platform.OS = originalOS;
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 2, fontScale: 1 },
       });
     });
   });
 
-  it('hides LiquidDock on Web mobile scroll, shows it after scrolling stops, and keeps MobileHeader borderless without opacity hide', () => {
+  it('hides LiquidDock on Web mobile scroll, shows it after scrolling stops, and keeps MobileHeader borderless without opacity hide', async () => {
     Platform.OS = 'web';
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId, queryByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <ScrollChromeHarness />
@@ -106,7 +106,7 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
     expect(dockWrapper.props.pointerEvents).toBe('auto');
 
     // Start scrolling on Web mobile
-    act(() => {
+    await act(async () => {
       fireScroll(getByTestId('scroll-view'), 45);
     });
 
@@ -115,20 +115,20 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
     expect(dockWrapper.props.pointerEvents).toBe('none');
 
     // Advance 300ms and scroll again -> timer should extend, still hidden
-    act(() => {
+    await act(async () => {
       jest.advanceTimersByTime(300);
       fireScroll(getByTestId('scroll-view'), 95);
     });
     expect(getByTestId('scrolling-flag').props.children).toBe('true');
 
     // Advance 350ms (not yet 450ms since last scroll) -> still hidden
-    act(() => {
+    await act(async () => {
       jest.advanceTimersByTime(350);
     });
     expect(getByTestId('scrolling-flag').props.children).toBe('true');
 
     // Advance remaining 100ms -> 450ms elapsed since last scroll -> visible again
-    act(() => {
+    await act(async () => {
       jest.advanceTimersByTime(100);
     });
     expect(getByTestId('scrolling-flag').props.children).toBe('false');
@@ -136,10 +136,10 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
     expect(dockWrapper.props.pointerEvents).toBe('auto');
   });
 
-  it('does not hide chrome on native iOS or Android when scrolling', () => {
+  it('does not hide chrome on native iOS or Android when scrolling', async () => {
     for (const os of ['ios', 'android'] as const) {
       Platform.OS = os;
-      const { getByTestId, unmount } = render(
+      const { getByTestId, unmount } = await render(
         <ThemeProvider>
           <ScrollHeaderProvider>
             <ScrollChromeHarness />
@@ -147,26 +147,26 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
         </ThemeProvider>
       );
 
-      act(() => {
+      await act(async () => {
         fireScroll(getByTestId('scroll-view'), 120);
       });
 
       expect(getByTestId('scrolling-flag').props.children).toBe('false');
       expect(getByTestId('mobile-header-bottom-border')).toBeTruthy();
       expect(StyleSheet.flatten(getByTestId('mobile-dock-container').props.style).opacity).toBe(1);
-      unmount();
+      await unmount();
     }
   });
 
-  it('does not hide LiquidDock on Web desktop (>= 768px) when scrolling', () => {
+  it('does not hide LiquidDock on Web desktop (>= 768px) when scrolling', async () => {
     Platform.OS = 'web';
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 1280, height: 800, scale: 2, fontScale: 1 },
       });
     });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <ScrollChromeHarness />
@@ -174,7 +174,7 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
       </ThemeProvider>
     );
 
-    act(() => {
+    await act(async () => {
       fireScroll(getByTestId('scroll-view'), 160);
     });
 
@@ -182,9 +182,9 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
     expect(StyleSheet.flatten(getByTestId('mobile-dock-container').props.style).opacity).toBe(1);
   });
 
-  it('restores visibility immediately on switchTabScroll and ignores programmatic reset scroll', () => {
+  it('restores visibility immediately on switchTabScroll and ignores programmatic reset scroll', async () => {
     Platform.OS = 'web';
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <ScrollChromeHarness />
@@ -192,12 +192,12 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
       </ThemeProvider>
     );
 
-    act(() => {
+    await act(async () => {
       fireScroll(getByTestId('scroll-view'), 80);
     });
     expect(getByTestId('scrolling-flag').props.children).toBe('true');
 
-    act(() => {
+    await act(async () => {
       getByTestId('switch-tab-btn').props.onPress();
       fireScroll(getByTestId('scroll-view'), 0);
     });
@@ -205,9 +205,9 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
     expect(getByTestId('scrolling-flag').props.children).toBe('false');
   });
 
-  it('keeps chrome visible when hideOnScroll={false}', () => {
+  it('keeps chrome visible when hideOnScroll={false}', async () => {
     Platform.OS = 'web';
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider>
         <ScrollHeaderProvider>
           <ScrollChromeHarness hideOnScroll={false} />
@@ -215,7 +215,7 @@ describe('Web Mobile Chrome Auto-Hide & Non-Sticky Header on Scroll', () => {
       </ThemeProvider>
     );
 
-    act(() => {
+    await act(async () => {
       fireScroll(getByTestId('scroll-view'), 90);
     });
 

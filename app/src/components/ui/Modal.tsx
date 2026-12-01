@@ -230,7 +230,11 @@ export function Modal({
         ]}
       >
         {/* Blurred + dimmed backdrop */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss}>
+        <Pressable
+          testID="modal-backdrop"
+          style={StyleSheet.absoluteFill}
+          onPress={handleDismiss}
+        >
           {NativeBlurView ? (
             <NativeBlurView
               intensity={18}

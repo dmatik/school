@@ -12,9 +12,9 @@ import type { User } from '../../shared/types';
 describe('LoginScreen & Responsive Shell', () => {
   const origFetch = global.fetch;
 
-  afterEach(() => {
+  afterEach(async () => {
     global.fetch = origFetch;
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
         screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
@@ -43,17 +43,17 @@ describe('LoginScreen & Responsive Shell', () => {
     );
 
     const onLoginSuccess = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <LoginScreen onLoginSuccess={onLoginSuccess} />
       </TestProviders>
     );
 
-    fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
-    fireEvent.changeText(getByTestId('username-input'), 'parent1');
-    fireEvent.changeText(getByTestId('password-input'), 'secret123');
+    await fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
+    await fireEvent.changeText(getByTestId('username-input'), 'parent1');
+    await fireEvent.changeText(getByTestId('password-input'), 'secret123');
 
-    fireEvent.press(getByTestId('login-submit-button'));
+    await fireEvent.press(getByTestId('login-submit-button'));
 
     await waitFor(() => {
       expect(onLoginSuccess).toHaveBeenCalledWith(
@@ -71,17 +71,17 @@ describe('LoginScreen & Responsive Shell', () => {
     );
 
     const onLoginSuccess = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <LoginScreen onLoginSuccess={onLoginSuccess} />
       </TestProviders>
     );
 
-    fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
-    fireEvent.changeText(getByTestId('username-input'), 'parent1');
-    fireEvent.changeText(getByTestId('password-input'), 'wrong');
+    await fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
+    await fireEvent.changeText(getByTestId('username-input'), 'parent1');
+    await fireEvent.changeText(getByTestId('password-input'), 'wrong');
 
-    fireEvent.press(getByTestId('login-submit-button'));
+    await fireEvent.press(getByTestId('login-submit-button'));
 
     await waitFor(() => {
       expect(getByTestId('login-error-box')).toBeTruthy();
@@ -94,17 +94,17 @@ describe('LoginScreen & Responsive Shell', () => {
     const fetchSpy = jest.fn();
     global.fetch = fetchSpy;
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <LoginScreen onLoginSuccess={jest.fn()} />
       </TestProviders>
     );
 
-    fireEvent.changeText(getByTestId('server-url-input'), 'https://unreachable.example.com');
-    fireEvent.changeText(getByTestId('username-input'), 'parent1');
-    fireEvent.changeText(getByTestId('password-input'), 'secret123');
+    await fireEvent.changeText(getByTestId('server-url-input'), 'https://unreachable.example.com');
+    await fireEvent.changeText(getByTestId('username-input'), 'parent1');
+    await fireEvent.changeText(getByTestId('password-input'), 'secret123');
 
-    fireEvent.press(getByTestId('login-submit-button'));
+    await fireEvent.press(getByTestId('login-submit-button'));
 
     await waitFor(() => {
       expect(getByTestId('login-error-box')).toBeTruthy();
@@ -116,14 +116,14 @@ describe('LoginScreen & Responsive Shell', () => {
     const fetchSpy = jest.fn();
     global.fetch = fetchSpy;
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <LoginScreen onLoginSuccess={jest.fn()} />
       </TestProviders>
     );
 
-    fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
-    fireEvent.press(getByTestId('login-submit-button'));
+    await fireEvent.changeText(getByTestId('server-url-input'), 'https://school.example.com');
+    await fireEvent.press(getByTestId('login-submit-button'));
 
     await waitFor(() => {
       expect(getByTestId('login-error-box')).toBeTruthy();
@@ -131,21 +131,21 @@ describe('LoginScreen & Responsive Shell', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('switches navigation chrome between AppSidebar (desktop) and LiquidDock (mobile)', () => {
+  it('switches navigation chrome between AppSidebar (desktop) and LiquidDock (mobile)', async () => {
     const navItems = [
       { id: 'homework', label: 'Homework', icon: BookOpen },
       { id: 'incidents', label: 'Incidents', icon: AlertCircle },
     ];
 
     const onSelectDesktop = jest.fn();
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 1280, height: 800, scale: 1, fontScale: 1 },
         screen: { width: 1280, height: 800, scale: 1, fontScale: 1 },
       });
     });
 
-    const desktopView = render(
+    const desktopView = await render(
       <TestProviders>
         <AppSidebar
           activeTab="homework"
@@ -155,24 +155,24 @@ describe('LoginScreen & Responsive Shell', () => {
       </TestProviders>
     );
     expect(desktopView.getByTestId('desktop-sidebar')).toBeTruthy();
-    fireEvent.press(desktopView.getByText('Incidents'));
+    await fireEvent.press(desktopView.getByText('Incidents'));
     expect(onSelectDesktop).toHaveBeenCalledWith('incidents');
 
     const onSelectMobile = jest.fn();
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
         screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
       });
     });
 
-    const mobileView = render(
+    const mobileView = await render(
       <TestProviders>
         <LiquidDock items={navItems} activeId="homework" onSelect={onSelectMobile} />
       </TestProviders>
     );
     expect(mobileView.getByText('Homework')).toBeTruthy();
-    fireEvent.press(mobileView.getByText('Incidents'));
+    await fireEvent.press(mobileView.getByText('Incidents'));
     expect(onSelectMobile).toHaveBeenCalledWith('incidents');
   });
 });

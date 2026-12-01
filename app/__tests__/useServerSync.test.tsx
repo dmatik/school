@@ -40,7 +40,7 @@ describe('useServerSync (Mobile)', () => {
   });
 
   it('fetches config on mount when enabled and does not poll in background', async () => {
-    render(<SyncHarness enabled={true} />);
+    await render(<SyncHarness enabled={true} />);
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith('/api/webtop/config');
@@ -53,13 +53,13 @@ describe('useServerSync (Mobile)', () => {
     expect(syncCalls.length).toBeLessThanOrEqual(1);
   });
 
-  it('does not fetch config when disabled', () => {
-    render(<SyncHarness enabled={false} />);
+  it('does not fetch config when disabled', async () => {
+    await render(<SyncHarness enabled={false} />);
     expect(apiFetchSpy).not.toHaveBeenCalled();
   });
 
   it('triggers sync-if-stale when AppState transitions to active', async () => {
-    render(<SyncHarness enabled={true} />);
+    await render(<SyncHarness enabled={true} />);
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith('/api/webtop/config');
