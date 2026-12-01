@@ -186,6 +186,17 @@ export function AppSidebarDrawer({
   const [mounted, setMounted] = useState(visible);
   const [settledOpen, setSettledOpen] = useState(visible);
   const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const drawerRef = useRef<View>(null);
+
+  useEffect(() => {
+    if (!isWeb || typeof document === 'undefined') return;
+    const node = drawerRef.current as unknown as HTMLElement | null;
+    if (!node) return;
+    if (!visible && typeof node.contains === 'function' && node.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    }
+    node.inert = !visible;
+  }, [isWeb, visible]);
 
   useEffect(() => {
     if (isWeb) {
@@ -275,8 +286,8 @@ export function AppSidebarDrawer({
 
   return (
     <View
+      ref={drawerRef}
       testID="mobile-sidebar-drawer"
-      aria-hidden={isWeb ? !visible : undefined}
       style={[styles.drawerRoot, webRootStyle]}
       pointerEvents={visible ? 'auto' : 'none'}
     >

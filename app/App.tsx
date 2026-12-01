@@ -105,6 +105,7 @@ function AppShell() {
     'closed' | 'opening' | 'open' | 'closing-prep' | 'closing'
   >('closed');
   const syncSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const webSidebarPanelRef = useRef<View>(null);
 
   useEffect(() => {
     if (isDesktop) {
@@ -154,6 +155,21 @@ function AppShell() {
       return () => clearTimeout(timer);
     }
   }, [webDrawerPhase, isDesktop]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const node = webSidebarPanelRef.current as unknown as HTMLElement | null;
+    if (!node) return;
+    const visible = webDrawerPhase !== 'closed';
+    if (
+      !visible &&
+      typeof node.contains === 'function' &&
+      node.contains(document.activeElement)
+    ) {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    }
+    node.inert = !visible;
+  }, [webDrawerPhase]);
 
   useEffect(() => {
     if (!sidebarOpen || Platform.OS !== 'web' || isDesktop || typeof window === 'undefined') {
@@ -555,8 +571,8 @@ function AppShell() {
               style={[styles.mobileWebTrack, { flexDirection: flexRow }, webTrackStyle]}
             >
               <View
+                ref={webSidebarPanelRef}
                 testID="mobile-sidebar-panel"
-                aria-hidden={!isWebDrawerVisible}
                 style={[styles.mobileWebSidebarPanel, webSidebarPanelStyle]}
               >
                 <AppSidebar
