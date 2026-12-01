@@ -5,7 +5,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
+      day: "friday"
       time: "06:00"
       timezone: "UTC"
     open-pull-requests-limit: 5
@@ -22,7 +22,7 @@ updates:
     directory: "/app"
     schedule:
       interval: "weekly"
-      day: "monday"
+      day: "friday"
       time: "06:00"
       timezone: "UTC"
     open-pull-requests-limit: 5
@@ -52,7 +52,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
+      day: "friday"
       time: "06:00"
       timezone: "UTC"
     open-pull-requests-limit: 3

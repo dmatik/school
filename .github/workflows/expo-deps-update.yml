@@ -2,7 +2,7 @@ name: Expo SDK Dependency Update
 
 on:
   schedule:
-    - cron: '0 7 * * 1'
+    - cron: '0 7 * * 5'
   workflow_dispatch:
 
 permissions:
