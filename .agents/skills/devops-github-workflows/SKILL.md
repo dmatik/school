@@ -14,6 +14,7 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 | Workflow / File | Trigger | Purpose & Key Steps | Required Secrets / Permissions |
 | :--- | :--- | :--- | :--- |
 | [`.github/workflows/build-and-test.yml`](../../.github/workflows/build-and-test.yml) | `push` / `pull_request` to `main`, `workflow_dispatch` | Node 22, dual `npm ci` (root + `app`), `typecheck`, `lint`, `npm test` (Jest), `npm run build` (Expo Web). | `permissions: contents: read` |
+| [`.github/workflows/playwright-e2e.yml`](../../.github/workflows/playwright-e2e.yml) | `push` to `main` (paths: `app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, workflow file), `workflow_dispatch` | Playwright-only E2E (`npm run test:e2e`) on `ubuntu-latest` with Chromium, `$GITHUB_STEP_SUMMARY`, and failure artifact upload. | `permissions: contents: read` |
 | [`.github/workflows/full-testing.yml`](../../.github/workflows/full-testing.yml) | `workflow_dispatch` (on-demand only) | Sequential 4-stage full test suite: Jest (`ubuntu-latest`) → Playwright E2E (`ubuntu-latest`) → Maestro iOS Release build & E2E (`macos-26`) → `$GITHUB_STEP_SUMMARY` report. | `permissions: contents: read` |
 | [`.github/workflows/docker-build.yml`](../../.github/workflows/docker-build.yml) | `workflow_dispatch` | Runs Jest tests, reads version from `package.json`, builds & pushes `dmatik/school:<version>` via Docker Buildx. | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `contents: read` |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | `workflow_dispatch` (`patch` / `minor` / `major`) | Runs typecheck/lint/Jest, bumps `package.json` + `app/package.json` + `app/app.json`, commits & tags `v<ver>`, creates GitHub Release, pushes Docker `latest` + `<ver>`, then runs `publish-expo` OTA update (`eas-cli update --branch production`). | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `EXPO_TOKEN`, `contents: write`, `packages: write` |
@@ -23,9 +24,11 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 
 ## 2. Non-Negotiable CI Boundaries for `school`
 
-1. **Jest-Only in GitHub Actions**:
-   - **Never** add Playwright (`npm run test:e2e`) or Maestro (`npm run test:maestro`) to `.github/workflows/`. Those run locally only against ephemeral SQLite databases.
-   - CI test steps must only run `npm test` (Jest: `server/__tests__/` + `app/__tests__/`).
+1. **PR CI & E2E Boundaries**:
+   - `build-and-test.yml` runs Jest (`npm test`: `server/__tests__/` + `app/__tests__/`) on every PR and push to `main`.
+   - `playwright-e2e.yml` runs Playwright (`npm run test:e2e`) only on pushes to `main` touching web/mobile/E2E paths (`app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, or itself) and via `workflow_dispatch` (never Maestro).
+   - `full-testing.yml` runs the 4-stage suite (Jest + Playwright + Maestro iOS) only on demand via `workflow_dispatch`.
+   - Never add Playwright or Maestro to `build-and-test.yml` PR checks.
 2. **Dual Lockfile & Node 22 Consistency**:
    - Root and `app/` have separate `package-lock.json` files. Always cache both in `actions/setup-node`:
      ```yaml
