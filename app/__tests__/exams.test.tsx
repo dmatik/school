@@ -83,7 +83,7 @@ const sampleExams: ExamItem[] = [
 describe('ExamsScreen', () => {
   let apiFetchSpy: jest.SpyInstance;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     apiFetchSpy = jest.spyOn(api, 'apiFetch').mockImplementation(async (path: string, opts?: any) => {
       if (path === '/api/webtop/config') return mockJsonResponse(multiChildConfig);
       if (path.startsWith('/api/exams') && (!opts || opts.method === 'GET')) {
@@ -116,12 +116,12 @@ describe('ExamsScreen', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     apiFetchSpy.mockRestore();
   });
 
   it('renders upcoming exams with study material', async () => {
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -135,7 +135,7 @@ describe('ExamsScreen', () => {
   });
 
   it('switches to Past tab and displays past exams with grade badge', async () => {
-    const { getByText, queryByText } = render(
+    const { getByText, queryByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -145,7 +145,7 @@ describe('ExamsScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('עבר'));
+    await fireEvent.press(getByText('עבר'));
 
     await waitFor(() => {
       expect(getByText('היסטוריה')).toBeTruthy();
@@ -173,7 +173,7 @@ describe('ExamsScreen', () => {
       return mockJsonResponse({});
     });
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -184,7 +184,7 @@ describe('ExamsScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('עבר'));
+    await fireEvent.press(getByText('עבר'));
 
     await waitFor(() => {
       expect(getByText('ספרות')).toBeTruthy();
@@ -193,7 +193,7 @@ describe('ExamsScreen', () => {
   });
 
   it('shows add exam button for parents and hides edit/add controls for child accounts', async () => {
-    const { getByLabelText, queryByLabelText, rerender } = render(
+    const { getByLabelText, queryByLabelText, rerender } = await render(
       <TestProviders mobileHeaderTab="exams">
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -203,7 +203,7 @@ describe('ExamsScreen', () => {
       expect(getByLabelText(/הוסף מבחן|add exam/i)).toBeTruthy();
     });
 
-    rerender(
+    await rerender(
       <TestProviders mobileHeaderTab="exams">
         <ExamsScreen currentUser={childUser} syncTrigger={0} />
       </TestProviders>
@@ -215,7 +215,7 @@ describe('ExamsScreen', () => {
   });
 
   it('opens Add Exam modal and creates a new exam via POST /api/exams', async () => {
-    const { getByTestId, getByPlaceholderText } = render(
+    const { getByTestId, getByPlaceholderText } = await render(
       <TestProviders mobileHeaderTab="exams">
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -225,14 +225,14 @@ describe('ExamsScreen', () => {
       expect(getByTestId('add-exam-header-btn')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('add-exam-header-btn'));
+    await fireEvent.press(getByTestId('add-exam-header-btn'));
 
     await waitFor(() => {
       expect(getByPlaceholderText(/שם המבחן|מתמטיקה|subject/i)).toBeTruthy();
     });
 
-    fireEvent.changeText(getByPlaceholderText(/שם המבחן|מתמטיקה|subject/i), 'מדעים');
-    fireEvent.press(getByTestId('exam-save-btn'));
+    await fireEvent.changeText(getByPlaceholderText(/שם המבחן|מתמטיקה|subject/i), 'מדעים');
+    await fireEvent.press(getByTestId('exam-save-btn'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -243,7 +243,7 @@ describe('ExamsScreen', () => {
   });
 
   it('opens Edit Exam modal and updates an exam via PUT /api/exams/:id', async () => {
-    const { getAllByLabelText, getByDisplayValue, getByTestId } = render(
+    const { getAllByLabelText, getByDisplayValue, getByTestId } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -253,14 +253,14 @@ describe('ExamsScreen', () => {
       expect(getAllByLabelText(/ערוך מבחן|edit exam/i).length).toBeGreaterThan(0);
     });
 
-    fireEvent.press(getAllByLabelText(/ערוך מבחן|edit exam/i)[0]);
+    await fireEvent.press(getAllByLabelText(/ערוך מבחן|edit exam/i)[0]);
 
     await waitFor(() => {
       expect(getByDisplayValue('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.changeText(getByDisplayValue('מתמטיקה'), 'מתמטיקה מורחבת');
-    fireEvent.press(getByTestId('exam-save-btn'));
+    await fireEvent.changeText(getByDisplayValue('מתמטיקה'), 'מתמטיקה מורחבת');
+    await fireEvent.press(getByTestId('exam-save-btn'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -271,7 +271,7 @@ describe('ExamsScreen', () => {
   });
 
   it('deletes an exam through ConfirmModal via DELETE /api/exams/:id', async () => {
-    const { getAllByLabelText, getByLabelText, getAllByText } = render(
+    const { getAllByLabelText, getByLabelText, getAllByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -281,20 +281,20 @@ describe('ExamsScreen', () => {
       expect(getAllByLabelText(/ערוך מבחן|edit exam/i).length).toBeGreaterThan(0);
     });
 
-    fireEvent.press(getAllByLabelText(/ערוך מבחן|edit exam/i)[0]);
+    await fireEvent.press(getAllByLabelText(/ערוך מבחן|edit exam/i)[0]);
 
     await waitFor(() => {
       expect(getByLabelText('מחיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByLabelText('מחיקה'));
+    await fireEvent.press(getByLabelText('מחיקה'));
 
     await waitFor(() => {
       expect(getAllByText('מחיקה').length).toBeGreaterThanOrEqual(1);
     });
 
     const deleteBtns = getAllByText('מחיקה');
-    fireEvent.press(deleteBtns[deleteBtns.length - 1]);
+    await fireEvent.press(deleteBtns[deleteBtns.length - 1]);
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -305,7 +305,7 @@ describe('ExamsScreen', () => {
   });
 
   it('filters exams by child tab and by search text', async () => {
-    const { getByPlaceholderText, getByText, getByRole, queryByText } = render(
+    const { getByPlaceholderText, getByText, getByRole, queryByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -316,7 +316,7 @@ describe('ExamsScreen', () => {
       expect(getByText('אנגלית')).toBeTruthy();
     });
 
-    fireEvent.press(getByRole('tab', { name: 'נועה' }));
+    await fireEvent.press(getByRole('tab', { name: 'נועה' }));
 
     await waitFor(
       () => {
@@ -326,8 +326,8 @@ describe('ExamsScreen', () => {
       { timeout: 3000 }
     );
 
-    fireEvent.press(getByRole('tab', { name: 'הכל' }));
-    fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'גיאומטריה');
+    await fireEvent.press(getByRole('tab', { name: 'הכל' }));
+    await fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'גיאומטריה');
 
     await waitFor(
       () => {
@@ -339,7 +339,7 @@ describe('ExamsScreen', () => {
   });
 
   it('renders empty state when search matches no exams', async () => {
-    const { getByPlaceholderText, getByText } = render(
+    const { getByPlaceholderText, getByText } = await render(
       <TestProviders>
         <ExamsScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -349,7 +349,7 @@ describe('ExamsScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'מקצוע שלא קיים');
+    await fireEvent.changeText(getByPlaceholderText(/חיפוש|search/i), 'מקצוע שלא קיים');
 
     await waitFor(() => {
       expect(getByText(/אין מבחנים|no upcoming exams/i)).toBeTruthy();

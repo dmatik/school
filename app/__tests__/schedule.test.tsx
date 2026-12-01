@@ -93,7 +93,7 @@ describe('ScheduleScreen', () => {
   let apiFetchSpy: jest.SpyInstance;
   let sharePdfSpy: jest.SpyInstance;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     apiFetchSpy = jest.spyOn(api, 'apiFetch').mockImplementation(async (path: string, opts?: any) => {
       if (path === '/api/webtop/config') return mockJsonResponse(multiChildConfig);
       if (path === '/api/schedule?childId=c1') return mockJsonResponse(sampleScheduleC1);
@@ -126,8 +126,8 @@ describe('ScheduleScreen', () => {
       .mockResolvedValue(undefined);
   });
 
-  afterEach(() => {
-    act(() => {
+  afterEach(async () => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
         screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
@@ -138,7 +138,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('loads and renders schedule lessons and finish times', async () => {
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -152,7 +152,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('switches between linked children and loads the selected child schedule', async () => {
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -162,7 +162,7 @@ describe('ScheduleScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('יואב'));
+    await fireEvent.press(getByText('יואב'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith('/api/schedule?childId=c2');
@@ -172,7 +172,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('calls shareSchedulePdfMobile with child schedule data when share button is pressed', async () => {
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -182,7 +182,7 @@ describe('ScheduleScreen', () => {
       expect(getByTestId('schedule-share-btn')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('schedule-share-btn'));
+    await fireEvent.press(getByTestId('schedule-share-btn'));
 
     await waitFor(() => {
       expect(sharePdfSpy).toHaveBeenCalledTimes(1);
@@ -190,7 +190,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('hides edit button for child accounts', async () => {
-    const { queryByLabelText, getByText } = render(
+    const { queryByLabelText, getByText } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={childUser} syncTrigger={0} />
       </TestProviders>
@@ -204,7 +204,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('enters edit mode, edits a lesson cell, and saves via PUT /api/schedule/lesson', async () => {
-    const { getByTestId, getByText, getByDisplayValue } = render(
+    const { getByTestId, getByText, getByDisplayValue } = await render(
       <TestProviders mobileHeaderTab="schedule">
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -214,15 +214,15 @@ describe('ScheduleScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('schedule-edit-header-btn'));
-    fireEvent.press(getByText('מתמטיקה'));
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    await fireEvent.press(getByText('מתמטיקה'));
 
     await waitFor(() => {
       expect(getByDisplayValue('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.changeText(getByDisplayValue('מתמטיקה'), 'גיאומטריה');
-    fireEvent.press(getByText('שמירה'));
+    await fireEvent.changeText(getByDisplayValue('מתמטיקה'), 'גיאומטריה');
+    await fireEvent.press(getByText('שמירה'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -233,7 +233,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('clears a lesson from the edit modal via PUT /api/schedule/lesson', async () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <TestProviders mobileHeaderTab="schedule">
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -243,14 +243,14 @@ describe('ScheduleScreen', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('schedule-edit-header-btn'));
-    fireEvent.press(getByText('מתמטיקה'));
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    await fireEvent.press(getByText('מתמטיקה'));
 
     await waitFor(() => {
       expect(getByText('מחק שיעור')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('מחק שיעור'));
+    await fireEvent.press(getByText('מחק שיעור'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -261,7 +261,7 @@ describe('ScheduleScreen', () => {
   });
 
   it('edits finish time in edit mode via PUT /api/schedule/finish-time', async () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = await render(
       <TestProviders mobileHeaderTab="schedule">
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
@@ -271,15 +271,15 @@ describe('ScheduleScreen', () => {
       expect(getByText('13:30')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('schedule-edit-header-btn'));
-    fireEvent.press(getByText('13:30'));
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    await fireEvent.press(getByText('13:30'));
 
     await waitFor(() => {
       expect(getByText('15:00')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('15:00'));
-    fireEvent.press(getByText('שמירה'));
+    await fireEvent.press(getByText('15:00'));
+    await fireEvent.press(getByText('שמירה'));
 
     await waitFor(() => {
       expect(apiFetchSpy).toHaveBeenCalledWith(
@@ -289,28 +289,27 @@ describe('ScheduleScreen', () => {
     });
   });
 
-  it('shows loading indicator initially while schedule config is pending', () => {
+  it('shows loading indicator initially while schedule config is pending', async () => {
     apiFetchSpy.mockImplementation(async () => new Promise(() => {}));
 
-    const { UNSAFE_getByType } = render(
+    const { toJSON } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>
     );
 
-    const { ActivityIndicator } = require('react-native');
-    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(JSON.stringify(toJSON())).toContain('ActivityIndicator');
   });
 
   it('renders desktop PageHeader when viewport width >= 768', async () => {
-    act(() => {
+    await act(async () => {
       Dimensions.set({
         window: { width: 1280, height: 800, scale: 1, fontScale: 1 },
         screen: { width: 1280, height: 800, scale: 1, fontScale: 1 },
       });
     });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <ScheduleScreen currentUser={parentUser} syncTrigger={0} />
       </TestProviders>

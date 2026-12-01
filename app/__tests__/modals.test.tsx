@@ -6,8 +6,8 @@ import { TestProviders } from './testHelpers';
 import { Modal, ConfirmModal, FullScreenModal } from '../src/components/ui/Modal';
 
 describe('Modal, FullScreenModal & ConfirmModal', () => {
-  afterEach(() => {
-    act(() => {
+  afterEach(async () => {
+    await act(async () => {
       RN.Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
         screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
@@ -16,10 +16,10 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     jest.restoreAllMocks();
   });
 
-  it('renders Modal content and footer when visible=true on mobile width (< 640)', () => {
+  it('renders Modal content and footer when visible=true on mobile width (< 640)', async () => {
     const onClose = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <Modal
           visible={true}
@@ -39,8 +39,8 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     expect(getByText('Footer Actions')).toBeTruthy();
   });
 
-  it('renders Modal on desktop/tablet width (>= 640) and hides when visible=false', () => {
-    act(() => {
+  it('renders Modal on desktop/tablet width (>= 640) and hides when visible=false', async () => {
+    await act(async () => {
       RN.Dimensions.set({
         window: { width: 1024, height: 768, scale: 1, fontScale: 1 },
         screen: { width: 1024, height: 768, scale: 1, fontScale: 1 },
@@ -48,7 +48,7 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     });
     const onClose = jest.fn();
 
-    const { queryByText, rerender } = render(
+    const { queryByText, rerender } = await render(
       <TestProviders>
         <Modal visible={false} onClose={onClose} title="Hidden Modal">
           <Text>Secret Body</Text>
@@ -59,7 +59,7 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     expect(queryByText('Hidden Modal')).toBeNull();
     expect(queryByText('Secret Body')).toBeNull();
 
-    rerender(
+    await rerender(
       <TestProviders>
         <Modal visible={true} onClose={onClose} title="Desktop Modal">
           <Text>Visible Body</Text>
@@ -71,8 +71,8 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     expect(queryByText('Visible Body')).toBeTruthy();
   });
 
-  it('calls onClose when Modal backdrop is pressed on tablet/desktop', () => {
-    act(() => {
+  it('calls onClose when Modal backdrop is pressed on tablet/desktop', async () => {
+    await act(async () => {
       RN.Dimensions.set({
         window: { width: 900, height: 768, scale: 1, fontScale: 1 },
         screen: { width: 900, height: 768, scale: 1, fontScale: 1 },
@@ -80,7 +80,7 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     });
     const onClose = jest.fn();
 
-    const { root } = render(
+    const { getByTestId } = await render(
       <TestProviders>
         <Modal visible={true} onClose={onClose} title="Closable Modal">
           <Text>Body</Text>
@@ -88,15 +88,13 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
       </TestProviders>
     );
 
-    const pressables = root.findAll((node) => typeof node.props?.onPress === 'function');
-    expect(pressables.length).toBeGreaterThan(0);
-    fireEvent.press(pressables[0]);
+    await fireEvent.press(getByTestId('modal-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders FullScreenModal when visible and hides when visible=false', () => {
+  it('renders FullScreenModal when visible and hides when visible=false', async () => {
     const onClose = jest.fn();
-    const { queryByText, rerender } = render(
+    const { queryByText, rerender } = await render(
       <TestProviders>
         <FullScreenModal visible={false} onClose={onClose} title="Full Form">
           <Text>Form Fields</Text>
@@ -105,7 +103,7 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     );
     expect(queryByText('Full Form')).toBeNull();
 
-    rerender(
+    await rerender(
       <TestProviders>
         <FullScreenModal visible={true} onClose={onClose} title="Full Form">
           <Text>Form Fields</Text>
@@ -116,11 +114,11 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     expect(queryByText('Form Fields')).toBeTruthy();
   });
 
-  it('renders ConfirmModal and triggers onConfirm and onClose', () => {
+  it('renders ConfirmModal and triggers onConfirm and onClose', async () => {
     const onClose = jest.fn();
     const onConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ConfirmModal
           visible={true}
@@ -138,18 +136,18 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
     expect(getByText('Delete Exam')).toBeTruthy();
     expect(getByText('Are you sure?')).toBeTruthy();
 
-    fireEvent.press(getByText('Cancel'));
+    await fireEvent.press(getByText('Cancel'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.press(getByText('Delete'));
+    await fireEvent.press(getByText('Delete'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('disables ConfirmModal cancel button while loading', () => {
+  it('disables ConfirmModal cancel button while loading', async () => {
     const onClose = jest.fn();
     const onConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <TestProviders>
         <ConfirmModal
           visible={true}
@@ -164,7 +162,7 @@ describe('Modal, FullScreenModal & ConfirmModal', () => {
       </TestProviders>
     );
 
-    fireEvent.press(getByText('Cancel'));
+    await fireEvent.press(getByText('Cancel'));
     expect(onClose).not.toHaveBeenCalled();
   });
 });

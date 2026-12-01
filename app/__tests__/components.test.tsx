@@ -79,8 +79,8 @@ import type {
   ScheduleFinishTime,
 } from '../../shared/types';
 
-function setWindowWidth(width: number) {
-  act(() => {
+async function setWindowWidth(width: number) {
+  await act(async () => {
     RN.Dimensions.set({
       window: { width, height: 844, scale: 1, fontScale: 1 },
       screen: { width, height: 844, scale: 1, fontScale: 1 },
@@ -90,7 +90,7 @@ function setWindowWidth(width: number) {
 
 describe('Mobile & Desktop Shared UI Components', () => {
   afterEach(async () => {
-    setWindowWidth(390);
+    await setWindowWidth(390);
     await act(async () => {
       await i18n.changeLanguage('he');
     });
@@ -98,9 +98,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('PageHeader', () => {
-    it('renders on desktop width (>= 768) with title, description, and actions', () => {
-      setWindowWidth(1280);
-      const { getByTestId, getByText } = render(
+    it('renders on desktop width (>= 768) with title, description, and actions', async () => {
+      await setWindowWidth(1280);
+      const { getByTestId, getByText } = await render(
         <TestProviders>
           <PageHeader
             title="Homework"
@@ -115,9 +115,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('HeaderAction')).toBeTruthy();
     });
 
-    it('renders without description or border when omitted', () => {
-      setWindowWidth(1280);
-      const { getByTestId, getByText } = render(
+    it('renders without description or border when omitted', async () => {
+      await setWindowWidth(1280);
+      const { getByTestId, getByText } = await render(
         <TestProviders>
           <PageHeader title="Minimal" border={false} />
         </TestProviders>
@@ -126,9 +126,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Minimal')).toBeTruthy();
     });
 
-    it('returns null on mobile width (< 768)', () => {
-      setWindowWidth(390);
-      const { queryByTestId } = render(
+    it('returns null on mobile width (< 768)', async () => {
+      await setWindowWidth(390);
+      const { queryByTestId } = await render(
         <TestProviders>
           <PageHeader title="Homework" />
         </TestProviders>
@@ -136,12 +136,12 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(queryByTestId('desktop-page-header')).toBeNull();
     });
 
-    it('returns null on web even at desktop width (>= 768)', () => {
-      setWindowWidth(1280);
+    it('returns null on web even at desktop width (>= 768)', async () => {
+      await setWindowWidth(1280);
       const originalPlatform = Platform.OS;
       Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
       try {
-        const { queryByTestId } = render(
+        const { queryByTestId } = await render(
           <TestProviders>
             <PageHeader title="Homework" />
           </TestProviders>
@@ -163,10 +163,10 @@ describe('Mobile & Desktop Shared UI Components', () => {
       familyRole: 'parent',
     };
 
-    it('renders title, formatted lastSyncedAt, and handles account/sync presses', () => {
+    it('renders title, formatted lastSyncedAt, and handles account/sync presses', async () => {
       const onPressAccount = jest.fn();
       const onPressSync = jest.fn();
-      const { getByText, getByTestId } = render(
+      const { getByText, getByTestId } = await render(
         <TestProviders>
           <MobileHeader
             title="שיעורי בית"
@@ -181,15 +181,15 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('שיעורי בית')).toBeTruthy();
       expect(getByText(/06\/04\/2026 09:15/)).toBeTruthy();
 
-      fireEvent.press(getByTestId('header-account-button'));
+      await fireEvent.press(getByTestId('header-account-button'));
       expect(onPressAccount).toHaveBeenCalledTimes(1);
 
-      fireEvent.press(getByTestId('header-sync-button'));
+      await fireEvent.press(getByTestId('header-sync-button'));
       expect(onPressSync).toHaveBeenCalledTimes(1);
     });
 
-    it('supports missing lastSyncedAt and active account state', () => {
-      const { getByText } = render(
+    it('supports missing lastSyncedAt and active account state', async () => {
+      const { getByText } = await render(
         <TestProviders>
           <MobileHeader
             title="מבחנים"
@@ -203,9 +203,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('מבחנים')).toBeTruthy();
     });
 
-    it('renders optional endAction in header alongside sync button', () => {
+    it('renders optional endAction in header alongside sync button', async () => {
       const onEndAction = jest.fn();
-      const { getByTestId } = render(
+      const { getByTestId } = await render(
         <TestProviders>
           <MobileHeader
             title="מבחנים"
@@ -224,15 +224,15 @@ describe('Mobile & Desktop Shared UI Components', () => {
       const btn = getByTestId('header-end-action');
       expect(btn).toBeTruthy();
       expect(getByTestId('header-sync-button')).toBeTruthy();
-      fireEvent.press(btn);
+      await fireEvent.press(btn);
       expect(onEndAction).toHaveBeenCalledTimes(1);
     });
 
-    it('renders scroll-animated GlassBackdrop without solid bg on native mobile', () => {
+    it('renders scroll-animated GlassBackdrop without solid bg on native mobile', async () => {
       const originalOS = RN.Platform.OS;
       RN.Platform.OS = 'ios';
       try {
-        const { getByTestId } = render(
+        const { getByTestId } = await render(
           <TestProviders>
             <MobileHeader
               title="שיעורי בית"
@@ -252,11 +252,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
       }
     });
 
-    it('renders solid background without bottom border on web mobile', () => {
+    it('renders solid background without bottom border on web mobile', async () => {
       const originalOS = RN.Platform.OS;
       RN.Platform.OS = 'web';
       try {
-        const { getByTestId, queryByTestId } = render(
+        const { getByTestId, queryByTestId } = await render(
           <TestProviders>
             <MobileHeader
               title="שיעורי בית"
@@ -278,13 +278,13 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('GlassBackdrop', () => {
-    it('renders border by default and omits it when showBorder is false', () => {
-      const withBorder = render(
+    it('renders border by default and omits it when showBorder is false', async () => {
+      const withBorder = await render(
         <TestProviders>
           <GlassBackdrop />
         </TestProviders>
       );
-      const withoutBorder = render(
+      const withoutBorder = await render(
         <TestProviders>
           <GlassBackdrop borderRadius={0} showBorder={false} />
         </TestProviders>
@@ -303,15 +303,15 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(hasBorderStyle(withoutBorder.toJSON())).toBe(false);
     });
 
-    it('uses light app background RGB with 0.58 transparency in light mode', () => {
+    it('uses light app background RGB with 0.58 transparency in light mode', async () => {
       expect(LIGHT_PALETTE.background).toBe('#f6f7fc');
       expect(LIGHT_PALETTE.glassBg).toBe('rgba(246, 247, 252, 0.58)');
 
-      const tree = render(
+      const tree = (await render(
         <TestProviders>
           <GlassBackdrop borderRadius={0} showBorder={false} />
         </TestProviders>
-      ).toJSON();
+      )).toJSON();
 
       const hasBgStyle = (node: any): boolean => {
         const flat = RN.StyleSheet.flatten(node?.props?.style);
@@ -325,17 +325,17 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(hasBgStyle(tree)).toBe(true);
     });
 
-    it('uses dark app background RGB with 0.56 transparency in dark mode', () => {
+    it('uses dark app background RGB with 0.56 transparency in dark mode', async () => {
       const schemeSpy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
       try {
         expect(DARK_PALETTE.background).toBe('#090d16');
         expect(DARK_PALETTE.glassBg).toBe('rgba(9, 13, 22, 0.56)');
 
-        const tree = render(
+        const tree = (await render(
           <TestProviders>
             <GlassBackdrop borderRadius={0} showBorder={false} />
           </TestProviders>
-        ).toJSON();
+        )).toJSON();
 
         const hasBgStyle = (node: any): boolean => {
           const flat = RN.StyleSheet.flatten(node?.props?.style);
@@ -370,11 +370,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
       { id: 'settings', label: 'Settings', icon: Settings },
     ];
 
-    it('renders AppSidebar with nav tabs only, app background, no border, and card-colored active pill', () => {
-      setWindowWidth(1280);
+    it('renders AppSidebar with nav tabs only, app background, no border, and card-colored active pill', async () => {
+      await setWindowWidth(1280);
       const onSelectTab = jest.fn();
 
-      const { getByTestId, getByText, queryByTestId } = render(
+      const { getByTestId, getByText, queryByTestId } = await render(
         <TestProviders>
           <AppSidebar
             activeTab="homework"
@@ -403,22 +403,22 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(activeTabStyle.borderWidth).toBe(1);
       expect(activeTabStyle.borderColor).toBe(LIGHT_PALETTE.border);
 
-      fireEvent.press(getByText('Incidents'));
+      await fireEvent.press(getByText('Incidents'));
       expect(onSelectTab).toHaveBeenCalledWith('incidents');
     });
 
-    it('renders MenuButton and MobileHeader hamburger menu button only when onPressMenu is provided', () => {
+    it('renders MenuButton and MobileHeader hamburger menu button only when onPressMenu is provided', async () => {
       const onPressMenu = jest.fn();
-      const { getByTestId, rerender, queryByTestId } = render(
+      const { getByTestId, rerender, queryByTestId } = await render(
         <TestProviders>
           <MenuButton testID="menu-btn" onPress={onPressMenu} />
         </TestProviders>
       );
-      fireEvent.press(getByTestId('menu-btn'));
+      await fireEvent.press(getByTestId('menu-btn'));
       expect(onPressMenu).toHaveBeenCalledTimes(1);
 
       const onHeaderMenu = jest.fn();
-      rerender(
+      await rerender(
         <TestProviders>
           <MobileHeader
             title="Homework"
@@ -430,7 +430,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       );
       expect(queryByTestId('header-menu-button')).toBeNull();
 
-      rerender(
+      await rerender(
         <TestProviders>
           <MobileHeader
             title="Homework"
@@ -441,14 +441,14 @@ describe('Mobile & Desktop Shared UI Components', () => {
           />
         </TestProviders>
       );
-      fireEvent.press(getByTestId('header-menu-button'));
+      await fireEvent.press(getByTestId('header-menu-button'));
       expect(onHeaderMenu).toHaveBeenCalledTimes(1);
     });
 
-    it('renders AppSidebarDrawer when visible and closes on tab select or backdrop press', () => {
+    it('renders AppSidebarDrawer when visible and closes on tab select or backdrop press', async () => {
       const onClose = jest.fn();
       const onSelectTab = jest.fn();
-      const { getByTestId, getByText } = render(
+      const { getByTestId, getByText } = await render(
         <TestProviders>
           <AppSidebarDrawer
             visible={true}
@@ -467,16 +467,16 @@ describe('Mobile & Desktop Shared UI Components', () => {
         backgroundColor: 'transparent',
       });
 
-      fireEvent.press(getByText('Incidents'));
+      await fireEvent.press(getByText('Incidents'));
       expect(onSelectTab).toHaveBeenCalledWith('incidents');
       expect(onClose).toHaveBeenCalledTimes(1);
 
-      fireEvent.press(getByTestId('mobile-sidebar-backdrop'));
+      await fireEvent.press(getByTestId('mobile-sidebar-backdrop'));
       expect(onClose).toHaveBeenCalledTimes(2);
     });
 
-    it('renders LiquidDock as a footer dock with light top border, 5+ scrollable items, and clamped bottom margin', () => {
-      setWindowWidth(390);
+    it('renders LiquidDock as a footer dock with light top border, 5+ scrollable items, and clamped bottom margin', async () => {
+      await setWindowWidth(390);
       expect(getDockBottomMargin(0)).toBe(4);
       expect(getDockBottomMargin(34)).toBe(28);
       expect(getDockTopBorderColor(false)).toBe('rgba(15, 23, 42, 0.13)');
@@ -490,7 +490,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         ...navItems,
         { id: 'admin', label: 'Admin', icon: Settings },
       ];
-      const { getByText, getByTestId } = render(
+      const { getByText, getByTestId } = await render(
         <TestProviders>
           <LiquidDock items={fiveItems} activeId="homework" onSelect={onSelect} />
         </TestProviders>
@@ -503,18 +503,18 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(StyleSheet.flatten(topBorder.props.style).height).toBe(StyleSheet.hairlineWidth);
       expect(getByText('Homework')).toBeTruthy();
       expect(getByText('Admin')).toBeTruthy();
-      fireEvent.press(getByText('Schedule'));
+      await fireEvent.press(getByText('Schedule'));
       expect(onSelect).toHaveBeenCalledWith('schedule');
     });
 
-    it('uses hairline top border on native mobile in both modes and 1px on web', () => {
+    it('uses hairline top border on native mobile in both modes and 1px on web', async () => {
       const originalOS = RN.Platform.OS;
       RN.Platform.OS = 'ios';
       const schemeSpy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
       try {
         expect(getDockTopBorderHeight()).toBe(StyleSheet.hairlineWidth);
 
-        const { getByTestId } = render(
+        const { getByTestId } = await render(
           <TestProviders>
             <LiquidDock items={navItems} activeId="homework" onSelect={jest.fn()} />
           </TestProviders>
@@ -534,7 +534,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
 
     it('renders LiquidTabs and invokes onChange when switching tabs', async () => {
       const onChange = jest.fn();
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <LiquidTabs
             tabs={[
@@ -546,22 +546,22 @@ describe('Mobile & Desktop Shared UI Components', () => {
           />
         </TestProviders>
       );
-      fireEvent.press(getByText('Noa'));
+      await fireEvent.press(getByText('Noa'));
       await waitFor(() => {
         expect(onChange).toHaveBeenCalledWith('c1');
       });
     });
 
-    it('renders SlidingPill in dark mode with app background color', () => {
+    it('renders SlidingPill in dark mode with app background color', async () => {
       expect(PILL_COLORS.dark).toEqual({
         color: 'rgb(9, 13, 22)',
         alpha: 1,
         rgba: 'rgba(9, 13, 22, 1)',
       });
 
-      const tree = render(
+      const tree = (await render(
         <SlidingPill x={0} width={80} height={32} isDark={true} />
-      ).toJSON();
+      )).toJSON();
 
       const hasPillBg = (node: any): boolean => {
         const flat = RN.StyleSheet.flatten(node?.props?.style);
@@ -577,25 +577,25 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('Buttons & SyncButton States', () => {
-    it('renders Button variants and respects disabled & loading', () => {
+    it('renders Button variants and respects disabled & loading', async () => {
       const onPress = jest.fn();
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <TestProviders>
           <Button label="Save" variant="primary" onPress={onPress} />
         </TestProviders>
       );
-      fireEvent.press(getByText('Save'));
+      await fireEvent.press(getByText('Save'));
       expect(onPress).toHaveBeenCalledTimes(1);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <Button label="Save" variant="outline" onPress={onPress} disabled={true} />
         </TestProviders>
       );
-      fireEvent.press(getByText('Save'));
+      await fireEvent.press(getByText('Save'));
       expect(onPress).toHaveBeenCalledTimes(1);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <Button label="Deleting" variant="destructive" loading={true} onPress={onPress} />
         </TestProviders>
@@ -603,17 +603,17 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Deleting')).toBeTruthy();
     });
 
-    it('renders SyncButton across icon, outline, pill, syncing, and success states', () => {
+    it('renders SyncButton across icon, outline, pill, syncing, and success states', async () => {
       const onSync = jest.fn();
-      const { getByTestId, getByText, rerender } = render(
+      const { getByTestId, getByText, rerender } = await render(
         <TestProviders>
           <SyncButton variant="pill" syncing={false} onPress={onSync} testID="sync-btn" />
         </TestProviders>
       );
-      fireEvent.press(getByTestId('sync-btn'));
+      await fireEvent.press(getByTestId('sync-btn'));
       expect(onSync).toHaveBeenCalledTimes(1);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <SyncButton
             variant="outline"
@@ -625,10 +625,10 @@ describe('Mobile & Desktop Shared UI Components', () => {
         </TestProviders>
       );
       expect(getByText('Syncing...')).toBeTruthy();
-      fireEvent.press(getByTestId('sync-btn'));
+      await fireEvent.press(getByTestId('sync-btn'));
       expect(onSync).toHaveBeenCalledTimes(1);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <SyncButton
             variant="pill"
@@ -643,13 +643,13 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Done!')).toBeTruthy();
     });
 
-    it('renders ActionButton, EditButton, DestructiveButton, LiquidButton, HeaderActionButton, and ModeToggleButton', () => {
+    it('renders ActionButton, EditButton, DestructiveButton, LiquidButton, HeaderActionButton, and ModeToggleButton', async () => {
       const onEdit = jest.fn();
       const onDelete = jest.fn();
       const onLiquid = jest.fn();
       const onHeaderAction = jest.fn();
 
-      const { getByLabelText, getByText } = render(
+      const { getByLabelText, getByText } = await render(
         <TestProviders>
           <View>
             <ActionButton label="Copy" onPress={onLiquid} />
@@ -663,13 +663,13 @@ describe('Mobile & Desktop Shared UI Components', () => {
         </TestProviders>
       );
 
-      fireEvent.press(getByText('Copy'));
-      fireEvent.press(getByText('Share'));
-      fireEvent.press(getByLabelText('Edit item'));
-      fireEvent.press(getByLabelText('Delete item'));
-      fireEvent.press(getByLabelText('Add item'));
-      fireEvent.press(getByLabelText('Active item'));
-      fireEvent.press(getByLabelText(/ערכת נושא|theme/i));
+      await fireEvent.press(getByText('Copy'));
+      await fireEvent.press(getByText('Share'));
+      await fireEvent.press(getByLabelText('Edit item'));
+      await fireEvent.press(getByLabelText('Delete item'));
+      await fireEvent.press(getByLabelText('Add item'));
+      await fireEvent.press(getByLabelText('Active item'));
+      await fireEvent.press(getByLabelText(/ערכת נושא|theme/i));
 
       expect(onLiquid).toHaveBeenCalledTimes(2);
       expect(onEdit).toHaveBeenCalledTimes(1);
@@ -679,7 +679,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('Badges & Surfaces', () => {
-    it('renders ChildBadge variants, StatusBadge variants, SubjectIconBadge, and UserAvatar', () => {
+    it('renders ChildBadge variants, StatusBadge variants, SubjectIconBadge, and UserAvatar', async () => {
       const user: User = {
         id: 'u1',
         username: 'noa',
@@ -688,7 +688,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         role: 'user',
         familyRole: 'child',
       };
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <View>
             <ChildBadge name="Noa" colorId="emerald" variant="dot" size="xs" />
@@ -711,9 +711,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('NL')).toBeTruthy();
     });
 
-    it('renders SectionCard (divided & plain), InfoBox, InfoItem, EmptyStateCard, NoticeBanner, SectionDateHeader', () => {
+    it('renders SectionCard (divided & plain), InfoBox, InfoItem, EmptyStateCard, NoticeBanner, SectionDateHeader', async () => {
       const onAction = jest.fn();
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <View>
             <SectionCard title="Profile" description="Manage user" divided={true}>
@@ -744,12 +744,12 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Nothing here')).toBeTruthy();
       expect(getByText('Heads up')).toBeTruthy();
       expect(getByText('Monday, 06/04/2026')).toBeTruthy();
-      fireEvent.press(getByText('Retry'));
+      await fireEvent.press(getByText('Retry'));
       expect(onAction).toHaveBeenCalledTimes(1);
     });
 
-    it('renders collapsible SectionCard collapsed by default and toggles on header press', () => {
-      const { queryByText, getByTestId, getByText } = render(
+    it('renders collapsible SectionCard collapsed by default and toggles on header press', async () => {
+      const { queryByText, getByTestId, getByText } = await render(
         <TestProviders>
           <SectionCard
             title="Collapsible"
@@ -765,16 +765,16 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Collapsible')).toBeTruthy();
       expect(queryByText('Hidden Content')).toBeNull();
 
-      fireEvent.press(getByTestId('collapsible-header'));
+      await fireEvent.press(getByTestId('collapsible-header'));
       expect(getByText('Hidden Content')).toBeTruthy();
 
-      fireEvent.press(getByTestId('collapsible-header'));
+      await fireEvent.press(getByTestId('collapsible-header'));
       expect(queryByText('Hidden Content')).toBeNull();
     });
 
-    it('stacks action below description in collapsible SectionCard on mobile', () => {
-      setWindowWidth(390);
-      const { getByTestId, queryByTestId, rerender } = render(
+    it('stacks action below description in collapsible SectionCard on mobile', async () => {
+      await setWindowWidth(390);
+      const { getByTestId, queryByTestId, rerender } = await render(
         <TestProviders>
           <SectionCard
             title="Webtop"
@@ -791,8 +791,8 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByTestId('section-card-stacked-action')).toBeTruthy();
       expect(getByTestId('webtop-badge')).toBeTruthy();
 
-      setWindowWidth(800);
-      rerender(
+      await setWindowWidth(800);
+      await rerender(
         <TestProviders>
           <SectionCard
             title="Webtop"
@@ -812,7 +812,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('FormFields', () => {
-    it('renders text inputs, counter bounds, time presets, search, select, switch, and color picker', () => {
+    it('renders text inputs, counter bounds, time presets, search, select, switch, and color picker', async () => {
       const onChangeText = jest.fn();
       const onTimeChange = jest.fn();
       const onSearchChange = jest.fn();
@@ -820,7 +820,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       const onSwitchChange = jest.fn();
       const onColorSelect = jest.fn();
 
-      const { getByText, getByPlaceholderText, getByLabelText, getByRole } = render(
+      const { getByText, getByPlaceholderText, getByLabelText, getByRole } = await render(
         <TestProviders>
           <View>
             <FieldLabel label="Subject" description="Enter name" />
@@ -855,22 +855,22 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Subject')).toBeTruthy();
       expect(getByText('Parent')).toBeTruthy();
 
-      fireEvent.changeText(getByPlaceholderText('Subject...'), 'Science');
+      await fireEvent.changeText(getByPlaceholderText('Subject...'), 'Science');
       expect(onChangeText).toHaveBeenCalledWith('Science');
 
       expect(getByText('2/10')).toBeTruthy();
 
-      fireEvent.press(getByLabelText(/נקה חיפוש|clear/i));
+      await fireEvent.press(getByLabelText(/נקה חיפוש|clear/i));
       expect(onSearchChange).toHaveBeenCalledWith('');
 
-      fireEvent.press(getByText('Noa'));
-      fireEvent.press(getByText('Yoav'));
+      await fireEvent.press(getByText('Noa'));
+      await fireEvent.press(getByText('Yoav'));
       expect(onSelectChange).toHaveBeenCalledWith('c2');
 
-      fireEvent.press(getByRole('switch'));
+      await fireEvent.press(getByRole('switch'));
       expect(onSwitchChange).toHaveBeenCalledWith(true);
 
-      fireEvent.press(getByText('15:00'));
+      await fireEvent.press(getByText('15:00'));
       expect(onTimeChange).toHaveBeenCalledWith('15:00');
     });
 
@@ -880,7 +880,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         await setAppLanguage('en');
       });
 
-      const { getByRole, rerender } = render(
+      const { getByRole, rerender } = await render(
         <TestProviders>
           <ToggleSwitch
             value={false}
@@ -893,10 +893,10 @@ describe('Mobile & Desktop Shared UI Components', () => {
       const switchEl = getByRole('switch');
       expect(switchEl.props.accessibilityState).toEqual({ checked: false, disabled: false });
 
-      fireEvent.press(switchEl);
+      await fireEvent.press(switchEl);
       expect(onChange).toHaveBeenCalledWith(true);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <ToggleSwitch
             value
@@ -910,11 +910,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
         disabled: false,
       });
 
-      fireEvent.press(getByRole('switch'));
+      await fireEvent.press(getByRole('switch'));
       expect(onChange).toHaveBeenCalledWith(false);
 
       onChange.mockClear();
-      rerender(
+      await rerender(
         <TestProviders>
           <ToggleSwitch
             value={false}
@@ -928,7 +928,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         checked: false,
         disabled: true,
       });
-      fireEvent.press(getByRole('switch'));
+      await fireEvent.press(getByRole('switch'));
       expect(onChange).not.toHaveBeenCalled();
 
       await act(async () => {
@@ -938,7 +938,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
   });
 
   describe('Cards (HomeworkCard, IncidentCard, ExamCard, Admin & Passkey Rows)', () => {
-    it('renders HomeworkCard with single/multiple hours and optional child badge', () => {
+    it('renders HomeworkCard with single/multiple hours and optional child badge', async () => {
       const item: ConsolidatedHomeworkItem = {
         id: 'hw-1',
         ids: ['hw-1'],
@@ -956,7 +956,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         rawData: JSON.stringify({ homeWork: 'עמוד 24 תרגילים 1-5' }),
       };
 
-      const { getByText, queryByText, rerender } = render(
+      const { getByText, queryByText, rerender } = await render(
         <TestProviders>
           <HomeworkCard item={item} childColor="blue" childFirstName="Noa" />
         </TestProviders>
@@ -967,7 +967,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('Noa')).toBeTruthy();
       expect(getByText(/עמוד 24 תרגילים 1-5/)).toBeTruthy();
 
-      rerender(
+      await rerender(
         <TestProviders>
           <HomeworkCard item={item} showChildBadge={false} />
         </TestProviders>
@@ -975,7 +975,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(queryByText('Noa')).toBeNull();
     });
 
-    it('renders IncidentCard with subject and description', () => {
+    it('renders IncidentCard with subject and description', async () => {
       const incident: Incident = {
         id: 'inc-1',
         studentId: 's1',
@@ -990,7 +990,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         isJustified: true,
       };
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <IncidentCard item={incident} childColor="purple" childFirstName="Noa" />
         </TestProviders>
@@ -1001,7 +1001,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText(/השתתפות מצוינת בשיעור/)).toBeTruthy();
     });
 
-    it('renders ExamCard with edit action only when canEdit=true', () => {
+    it('renders ExamCard with edit action only when canEdit=true', async () => {
       const onEdit = jest.fn();
       const exam: ExamItem = {
         id: 'ex-1',
@@ -1013,7 +1013,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         grade: '95',
       };
 
-      const { getByText, getByLabelText, queryByLabelText, rerender } = render(
+      const { getByText, getByLabelText, queryByLabelText, rerender } = await render(
         <TestProviders>
           <ExamCard
             exam={exam}
@@ -1028,10 +1028,10 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText('מתמטיקה')).toBeTruthy();
       expect(getByText('10/04/2026')).toBeTruthy();
       expect(getByText(/95/)).toBeTruthy();
-      fireEvent.press(getByLabelText(/ערוך מבחן|edit exam/i));
+      await fireEvent.press(getByLabelText(/ערוך מבחן|edit exam/i));
       expect(onEdit).toHaveBeenCalledTimes(1);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <ExamCard
             exam={exam}
@@ -1045,7 +1045,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(queryByLabelText(/ערוך מבחן|edit exam/i)).toBeNull();
     });
 
-    it('renders AdminUserRow, PasskeyAccountRow, and RegisteredPasskeyRow', () => {
+    it('renders AdminUserRow, PasskeyAccountRow, and RegisteredPasskeyRow', async () => {
       const user: User = {
         id: 'u-1',
         username: 'dana',
@@ -1059,7 +1059,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
       const onDelete = jest.fn();
       const onPasskey = jest.fn();
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <View>
             <AdminUserRow
@@ -1088,13 +1088,13 @@ describe('Mobile & Desktop Shared UI Components', () => {
 
       expect(getByText('@dana')).toBeTruthy();
       expect(getByText('iPhone')).toBeTruthy();
-      fireEvent.press(getByText('Passkey User'));
+      await fireEvent.press(getByText('Passkey User'));
       expect(onPasskey).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('ScheduleTable & LiquidDatePicker', () => {
-    it('renders ScheduleTable lessons and finish times, and only fires edit callbacks when isEditMode=true', () => {
+    it('renders ScheduleTable lessons and finish times, and only fires edit callbacks when isEditMode=true', async () => {
       const onPressCell = jest.fn();
       const onPressFinishTime = jest.fn();
       const lessons: ScheduleLesson[] = [
@@ -1111,7 +1111,7 @@ describe('Mobile & Desktop Shared UI Components', () => {
         { id: 'ft-1', childId: 'c1', dayOfWeek: 0, finishTime: '13:30' },
       ];
 
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <TestProviders>
           <ScheduleTable
             lessons={lessons}
@@ -1125,10 +1125,10 @@ describe('Mobile & Desktop Shared UI Components', () => {
         </TestProviders>
       );
 
-      fireEvent.press(getByText('מתמטיקה'));
+      await fireEvent.press(getByText('מתמטיקה'));
       expect(onPressCell).not.toHaveBeenCalled();
 
-      rerender(
+      await rerender(
         <TestProviders>
           <ScheduleTable
             lessons={lessons}
@@ -1142,28 +1142,28 @@ describe('Mobile & Desktop Shared UI Components', () => {
         </TestProviders>
       );
 
-      fireEvent.press(getByText('מתמטיקה'));
+      await fireEvent.press(getByText('מתמטיקה'));
       expect(onPressCell).toHaveBeenCalledWith(0, 1, lessons[0]);
 
-      fireEvent.press(getByText('13:30'));
+      await fireEvent.press(getByText('13:30'));
       expect(onPressFinishTime).toHaveBeenCalledWith(0, '13:30');
     });
 
-    it('renders LiquidDatePicker, opens calendar modal, and selects Today or Clear', () => {
+    it('renders LiquidDatePicker, opens calendar modal, and selects Today or Clear', async () => {
       const setDate = jest.fn();
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <TestProviders>
           <LiquidDatePicker setDate={setDate} />
         </TestProviders>
       );
       expect(getByText('הכל')).toBeTruthy();
 
-      fireEvent.press(getByText('הכל'));
-      fireEvent.press(getByText('היום'));
+      await fireEvent.press(getByText('הכל'));
+      await fireEvent.press(getByText('היום'));
       expect(setDate).toHaveBeenCalled();
       expect(setDate.mock.calls[0][0]).toBeInstanceOf(Date);
 
-      rerender(
+      await rerender(
         <TestProviders>
           <LiquidDatePicker date={new Date(2026, 9, 28)} setDate={setDate} />
         </TestProviders>
@@ -1171,9 +1171,9 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText(/28\/10/)).toBeTruthy();
     });
 
-    it('renders DatePickerField with label and opens modal', () => {
+    it('renders DatePickerField with label and opens modal', async () => {
       const setDate = jest.fn();
-      const { getByText } = render(
+      const { getByText } = await render(
         <TestProviders>
           <DatePickerField label="Exam Date" date={new Date(2026, 9, 28)} setDate={setDate} />
         </TestProviders>

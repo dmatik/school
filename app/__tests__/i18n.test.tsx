@@ -26,8 +26,8 @@ describe('Mobile i18n, LanguageToggleButton & RTL/LTR Direction', () => {
     await i18n.changeLanguage('he');
   });
 
-  it('defaults to Hebrew (he) and full RTL direction properties', () => {
-    const { getByTestId } = render(<DirectionProbe />);
+  it('defaults to Hebrew (he) and full RTL direction properties', async () => {
+    const { getByTestId } = await render(<DirectionProbe />);
     expect(getByTestId('lang').props.children).toBe('he');
     expect(getByTestId('rtl').props.children).toBe('rtl');
     expect(getByTestId('row').props.children).toBe('row-reverse');
@@ -36,7 +36,7 @@ describe('Mobile i18n, LanguageToggleButton & RTL/LTR Direction', () => {
   });
 
   it('switches language via setAppLanguage and persists preference to AsyncStorage', async () => {
-    const { getByTestId } = render(<DirectionProbe />);
+    const { getByTestId } = await render(<DirectionProbe />);
 
     await act(async () => {
       await setAppLanguage('en');
@@ -64,7 +64,7 @@ describe('Mobile i18n, LanguageToggleButton & RTL/LTR Direction', () => {
   });
 
   it('toggles between Hebrew (EN label) and English (עב label) via LanguageToggleButton', async () => {
-    const { getByText, getByRole } = render(
+    const { getByText, getByRole } = await render(
       <TestProviders>
         <LanguageToggleButton />
       </TestProviders>
@@ -72,18 +72,14 @@ describe('Mobile i18n, LanguageToggleButton & RTL/LTR Direction', () => {
 
     expect(getByText('EN')).toBeTruthy();
 
-    await act(async () => {
-      fireEvent.press(getByRole('button'));
-    });
+    await fireEvent.press(getByRole('button'));
 
     await waitFor(() => {
       expect(i18n.language).toBe('en');
       expect(getByText('עב')).toBeTruthy();
     });
 
-    await act(async () => {
-      fireEvent.press(getByRole('button'));
-    });
+    await fireEvent.press(getByRole('button'));
 
     await waitFor(() => {
       expect(i18n.language).toBe('he');

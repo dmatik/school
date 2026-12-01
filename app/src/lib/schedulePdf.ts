@@ -43,7 +43,6 @@ export async function shareSchedulePdfMobile(options: SchedulePdfInput): Promise
     shareUri = targetFile.uri;
   } catch (err) {
     console.warn('Could not rename schedule PDF to schedule.pdf, falling back to temp URI:', err);
-    shareUri = uri;
   }
 
   try {
