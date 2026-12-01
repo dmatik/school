@@ -461,7 +461,11 @@ describe('Mobile & Desktop Shared UI Components', () => {
       );
 
       expect(getByTestId('mobile-sidebar-drawer')).toBeTruthy();
+      expect(getByTestId('mobile-sidebar-panel')).toBeTruthy();
       expect(getByTestId('desktop-sidebar')).toBeTruthy();
+      expect(getByTestId('mobile-sidebar-backdrop')).toHaveStyle({
+        backgroundColor: 'transparent',
+      });
 
       fireEvent.press(getByText('Incidents'));
       expect(onSelectTab).toHaveBeenCalledWith('incidents');

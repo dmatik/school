@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, Platform, View, Image, StyleSheet, useColorScheme } from 'react-native';
+import { BackHandler, Platform, Pressable, View, Image, StyleSheet, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { HEEBO_FONTS } from './src/theme/typography';
 import {
   DESKTOP_SHELL_MAX_WIDTH,
   DESKTOP_SIDEBAR_GAP,
+  SIDEBAR_WIDTH,
   useResponsiveLayout,
 } from './src/hooks/useResponsiveLayout';
 import {
@@ -38,7 +39,7 @@ import {
   useActiveMobileHeaderAction,
   useScrollHeader,
 } from './src/components/ui/MobileHeader';
-import { AppSidebar, AppSidebarDrawer, type SidebarNavItem } from './src/components/ui/AppSidebar';
+import { AppSidebar, type SidebarNavItem } from './src/components/ui/AppSidebar';
 import { WebVersionFooter } from './src/components/ui/Surfaces';
 import { LiquidDock, type DockTabItem } from './src/components/ui/LiquidDock';
 import { AndroidBlurTarget, AndroidBlurTargetProvider } from './src/components/ui/GlassBackdrop';
@@ -63,7 +64,7 @@ type AppTab =
 function AppShell() {
   const { t, i18n } = useTranslation();
   const { palette, isDark } = useTheme();
-  const { flexRow } = useDirection();
+  const { flexRow, isRTL } = useDirection();
   const { isDesktop } = useResponsiveLayout();
   const { resetScroll, switchTabScroll } = useScrollHeader();
   const contentBlurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
@@ -100,13 +101,72 @@ function AppShell() {
   const [syncing, setSyncing] = useState(false);
   const [syncSuccess, setSyncSuccess] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [webDrawerPhase, setWebDrawerPhase] = useState<
+    'closed' | 'opening' | 'open' | 'closing-prep' | 'closing'
+  >('closed');
   const syncSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (isDesktop) {
       setSidebarOpen(false);
+      setWebDrawerPhase('closed');
     }
   }, [isDesktop]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isDesktop) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    if (sidebarOpen) {
+      setWebDrawerPhase((prev) => (prev === 'open' ? 'open' : 'opening'));
+      timer = setTimeout(() => {
+        setWebDrawerPhase('open');
+      }, 250);
+    } else {
+      setWebDrawerPhase((prev) => {
+        if (prev === 'closed') return 'closed';
+        if (prev === 'open') return 'closing-prep';
+        return 'closing';
+      });
+    }
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [sidebarOpen, isDesktop]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isDesktop) return;
+    if (webDrawerPhase === 'closing-prep') {
+      if (typeof requestAnimationFrame === 'function') {
+        const rafId = requestAnimationFrame(() => {
+          setWebDrawerPhase('closing');
+        });
+        return () => cancelAnimationFrame(rafId);
+      }
+      setWebDrawerPhase('closing');
+      return;
+    }
+    if (webDrawerPhase === 'closing') {
+      const timer = setTimeout(() => {
+        setWebDrawerPhase('closed');
+      }, 210);
+      return () => clearTimeout(timer);
+    }
+  }, [webDrawerPhase, isDesktop]);
+
+  useEffect(() => {
+    if (!sidebarOpen || Platform.OS !== 'web' || isDesktop || typeof window === 'undefined') {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen, isDesktop]);
 
   useEffect(() => {
     return () => {
@@ -163,6 +223,7 @@ function AppShell() {
 
   const selectTab = useCallback(
     (nextTab: AppTab, recordHistory = true) => {
+      setSidebarOpen(false);
       switchTabScroll(nextTab);
       const alreadyVisited = visitedTabs.has(nextTab);
       if (!alreadyVisited) {
@@ -300,6 +361,72 @@ function AppShell() {
     }
   }, [activeTab, t]);
 
+  const isWeb = Platform.OS === 'web';
+  const isWebDesktop = isWeb && isDesktop;
+  const isWebMobile = isWeb && !isDesktop;
+
+  const contentNode = useMemo(() => {
+    if (!currentUser) return null;
+    return (
+      <AndroidBlurTarget
+        targetRef={contentBlurTargetRef}
+        style={isWebDesktop ? styles.desktopContent : styles.content}
+      >
+        {visitedTabs.has('homework') && (
+          <TabPane active={activeTab === 'homework'}>
+            <HomeworkScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.homework} />
+          </TabPane>
+        )}
+        {visitedTabs.has('incidents') && (
+          <TabPane active={activeTab === 'incidents'}>
+            <IncidentsScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.incidents} />
+          </TabPane>
+        )}
+        {visitedTabs.has('exams') && (
+          <TabPane active={activeTab === 'exams'}>
+            <ExamsScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.exams} />
+          </TabPane>
+        )}
+        {visitedTabs.has('schedule') && (
+          <TabPane active={activeTab === 'schedule'}>
+            <ScheduleScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.schedule} />
+          </TabPane>
+        )}
+        {visitedTabs.has('settings') && (
+          <TabPane active={activeTab === 'settings'}>
+            <SettingsScreen
+              currentUser={currentUser}
+              syncTrigger={syncTrigger + tabSyncTriggers.settings}
+              onSyncCompleted={() => {
+                setSyncTrigger((prev) => prev + 1);
+                void refreshConfig(false);
+              }}
+            />
+          </TabPane>
+        )}
+        {visitedTabs.has('account') && (
+          <TabPane active={activeTab === 'account'}>
+            <AccountScreen
+              currentUser={currentUser}
+              syncTrigger={syncTrigger + tabSyncTriggers.account}
+              onUserUpdated={setCurrentUser}
+              onLogout={handleLogout}
+            />
+          </TabPane>
+        )}
+      </AndroidBlurTarget>
+    );
+  }, [
+    isWebDesktop,
+    visitedTabs,
+    activeTab,
+    currentUser,
+    syncTrigger,
+    tabSyncTriggers,
+    refreshConfig,
+    handleLogout,
+  ]);
+
   if (booting) {
     return (
       <View style={[styles.bootScreen, { backgroundColor: palette.background }]}>
@@ -321,58 +448,45 @@ function AppShell() {
     );
   }
 
-  const isWeb = Platform.OS === 'web';
-  const isWebDesktop = isWeb && isDesktop;
+  const openTranslateX = isRTL ? -SIDEBAR_WIDTH : SIDEBAR_WIDTH;
+  const isWebDrawerSettledOpen = webDrawerPhase === 'open';
+  const isWebDrawerVisible = webDrawerPhase !== 'closed';
+  const webTrackStyle = (() => {
+    if (webDrawerPhase === 'opening') {
+      return {
+        transform: [{ translateX: openTranslateX }],
+        willChange: 'transform',
+        transitionProperty: 'transform',
+        transitionDuration: '240ms',
+        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      } as any;
+    }
+    if (webDrawerPhase === 'closing-prep') {
+      return {
+        transform: [{ translateX: openTranslateX }],
+        willChange: 'transform',
+        transitionProperty: 'none',
+      } as any;
+    }
+    if (webDrawerPhase === 'closing') {
+      return {
+        transform: [{ translateX: 0 }],
+        willChange: 'transform',
+        transitionProperty: 'transform',
+        transitionDuration: '200ms',
+        transitionTimingFunction: 'cubic-bezier(0.4, 0, 1, 1)',
+      } as any;
+    }
+    return undefined;
+  })();
 
-  const contentNode = (
-    <AndroidBlurTarget
-      targetRef={contentBlurTargetRef}
-      style={isWebDesktop ? styles.desktopContent : styles.content}
-    >
-      {visitedTabs.has('homework') && (
-        <TabPane active={activeTab === 'homework'}>
-          <HomeworkScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.homework} />
-        </TabPane>
-      )}
-      {visitedTabs.has('incidents') && (
-        <TabPane active={activeTab === 'incidents'}>
-          <IncidentsScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.incidents} />
-        </TabPane>
-      )}
-      {visitedTabs.has('exams') && (
-        <TabPane active={activeTab === 'exams'}>
-          <ExamsScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.exams} />
-        </TabPane>
-      )}
-      {visitedTabs.has('schedule') && (
-        <TabPane active={activeTab === 'schedule'}>
-          <ScheduleScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.schedule} />
-        </TabPane>
-      )}
-      {visitedTabs.has('settings') && (
-        <TabPane active={activeTab === 'settings'}>
-          <SettingsScreen
-            currentUser={currentUser}
-            syncTrigger={syncTrigger + tabSyncTriggers.settings}
-            onSyncCompleted={() => {
-              setSyncTrigger((prev) => prev + 1);
-              void refreshConfig(false);
-            }}
-          />
-        </TabPane>
-      )}
-      {visitedTabs.has('account') && (
-        <TabPane active={activeTab === 'account'}>
-          <AccountScreen
-            currentUser={currentUser}
-            syncTrigger={syncTrigger + tabSyncTriggers.account}
-            onUserUpdated={setCurrentUser}
-            onLogout={handleLogout}
-          />
-        </TabPane>
-      )}
-    </AndroidBlurTarget>
-  );
+  const webSidebarPanelStyle = {
+    backgroundColor: palette.background,
+    ...(isRTL
+      ? { marginRight: isWebDrawerSettledOpen ? 0 : -SIDEBAR_WIDTH }
+      : { marginLeft: isWebDrawerSettledOpen ? 0 : -SIDEBAR_WIDTH }),
+    visibility: isWebDrawerVisible ? 'visible' : 'hidden',
+  } as any;
 
   return (
     <View
@@ -415,6 +529,63 @@ function AppShell() {
           </View>
           <WebVersionFooter />
         </View>
+      ) : isWebMobile ? (
+        <View testID="web-mobile-container" style={styles.mobileWebContainer}>
+          <View
+            testID="web-mobile-header-wrap"
+            style={[styles.mobileWebHeaderWrap, { backgroundColor: palette.background }]}
+          >
+            <MobileHeader
+              inline
+              title={headerTitle}
+              user={currentUser}
+              lastSyncedAt={lastSyncedAt}
+              isAccountActive={activeTab === 'account'}
+              onPressAccount={() => selectTab('account')}
+              onPressSync={handleGlobalSync}
+              onPressMenu={() => setSidebarOpen((prev) => !prev)}
+              syncing={syncing}
+              syncSuccess={syncSuccess}
+              endAction={activeHeaderAction}
+            />
+          </View>
+          <View testID="web-mobile-body" style={styles.mobileWebBody}>
+            <View
+              testID="web-mobile-track"
+              style={[styles.mobileWebTrack, { flexDirection: flexRow }, webTrackStyle]}
+            >
+              <View
+                testID="mobile-sidebar-panel"
+                aria-hidden={!isWebDrawerVisible}
+                style={[styles.mobileWebSidebarPanel, webSidebarPanelStyle]}
+              >
+                <AppSidebar
+                  activeTab={activeTab}
+                  onSelectTab={(id) => selectTab(id as AppTab)}
+                  navItems={sidebarItems}
+                  inDrawer
+                  sticky
+                />
+              </View>
+              <View
+                testID="web-mobile-content-slider"
+                style={styles.mobileWebContentSlider}
+              >
+                <WebMobileHeaderProvider value={null}>{contentNode}</WebMobileHeaderProvider>
+                <WebVersionFooter />
+                {sidebarOpen ? (
+                  <Pressable
+                    testID="mobile-sidebar-backdrop"
+                    accessibilityLabel={t('common.close')}
+                    accessibilityRole="button"
+                    onPress={() => setSidebarOpen(false)}
+                    style={[StyleSheet.absoluteFill, styles.mobileWebBackdrop]}
+                  />
+                ) : null}
+              </View>
+            </View>
+          </View>
+        </View>
       ) : (
         <>
           {isDesktop ? (
@@ -425,27 +596,9 @@ function AppShell() {
             />
           ) : null}
 
-          <WebMobileHeaderProvider
-            value={
-              !isDesktop && isWeb
-                ? {
-                    title: headerTitle,
-                    user: currentUser,
-                    lastSyncedAt,
-                    isAccountActive: activeTab === 'account',
-                    onPressAccount: () => selectTab('account'),
-                    onPressSync: handleGlobalSync,
-                    onPressMenu: () => setSidebarOpen(true),
-                    syncing,
-                    syncSuccess,
-                    endAction: activeHeaderAction,
-                  }
-                : null
-            }
-          >
+          <WebMobileHeaderProvider value={null}>
             {contentNode}
           </WebMobileHeaderProvider>
-          {isWeb ? <WebVersionFooter /> : null}
         </>
       )}
 
@@ -468,16 +621,6 @@ function AppShell() {
             onSelect={(id) => selectTab(id as AppTab)}
           />
         </AndroidBlurTargetProvider>
-      ) : null}
-
-      {!isDesktop && isWeb ? (
-        <AppSidebarDrawer
-          visible={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          activeTab={activeTab}
-          onSelectTab={(id) => selectTab(id as AppTab)}
-          navItems={sidebarItems}
-        />
       ) : null}
     </View>
   );
@@ -588,6 +731,40 @@ const styles = StyleSheet.create({
   desktopContent: {
     flex: 1,
     minWidth: 0,
+  },
+  mobileWebContainer: {
+    width: '100%',
+    flex: 1,
+  },
+  mobileWebHeaderWrap: {
+    width: '100%',
+    paddingTop: 8,
+    paddingHorizontal: 16,
+    position: 'relative',
+    zIndex: 60,
+  },
+  mobileWebBody: {
+    flex: 1,
+    width: '100%',
+  },
+  mobileWebTrack: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'stretch',
+  },
+  mobileWebSidebarPanel: {
+    width: SIDEBAR_WIDTH,
+    flexShrink: 0,
+    alignSelf: 'stretch',
+  },
+  mobileWebContentSlider: {
+    width: '100%',
+    flexShrink: 0,
+    position: 'relative',
+  },
+  mobileWebBackdrop: {
+    backgroundColor: 'transparent',
+    zIndex: 50,
   },
   content: {
     flex: 1,
