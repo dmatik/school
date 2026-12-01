@@ -1,0 +1,97 @@
+name: Expo SDK Dependency Update
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-expo-deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci && npm --prefix app ci
+
+      - name: Update expo within current SDK major
+        working-directory: app
+        run: |
+          CURRENT_VER=$(node -p "require('./node_modules/expo/package.json').version")
+          MAJOR=$(echo "$CURRENT_VER" | cut -d. -f1)
+          LATEST_IN_SDK=$(npm view "expo@^${MAJOR}.0.0" version)
+          echo "Current expo: $CURRENT_VER, latest in SDK $MAJOR: $LATEST_IN_SDK"
+          if [ -n "$LATEST_IN_SDK" ] && [ "$LATEST_IN_SDK" != "$CURRENT_VER" ]; then
+            npm install "expo@~${LATEST_IN_SDK}"
+          fi
+
+      - name: Align Expo-managed packages with current SDK
+        working-directory: app
+        run: |
+          npx expo install --fix
+          npx expo install --check
+
+      - name: Check for dependency changes
+        id: check_changes
+        run: |
+          if [ -z "$(git status --porcelain app/package.json app/package-lock.json)" ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "All Expo SDK dependencies are already up to date."
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Typecheck
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: npm run typecheck
+
+      - name: Lint
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: npm run lint
+
+      - name: Run Unit Tests (Jest)
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: npm test
+
+      - name: Build Expo Web
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: npm run build
+
+      - name: Create Pull Request
+        if: steps.check_changes.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/expo-sdk-deps-update
+          delete-branch: true
+          title: "chore(deps-app): update Expo SDK dependencies"
+          commit-message: "chore(deps-app): update Expo SDK dependencies"
+          body: |
+            Automated weekly update of `expo` (within the current SDK major version) and all Expo-managed packages via `npx expo install --fix`.
+
+            ### Verification
+            - `npx expo install --check` passed
+            - `npm run typecheck` passed
+            - `npm run lint` passed
+            - `npm test` passed
+            - `npm run build` passed

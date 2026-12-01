@@ -1,0 +1,60 @@
+version: 2
+updates:
+  # 1. Root Node.js / Express server & tooling dependencies
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      server-dependencies:
+        dependency-type: "production"
+      root-dev-dependencies:
+        dependency-type: "development"
+
+  # 2. Expo app non-SDK dependencies (Expo-coupled packages are managed by expo-deps-update.yml)
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-app)"
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-test-renderer"
+      - dependency-name: "@types/react"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native-async-storage/async-storage"
+      - dependency-name: "jest-expo"
+      - dependency-name: "@gorhom/bottom-sheet"
+        update-types: ["version-update:semver-major"]
+    groups:
+      app-dependencies:
+        dependency-type: "production"
+      app-dev-dependencies:
+        dependency-type: "development"
+
+  # 3. GitHub Actions workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci(deps)"
