@@ -105,7 +105,7 @@ function AppShell() {
     'closed' | 'opening' | 'open' | 'closing-prep' | 'closing'
   >('closed');
   const syncSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const webSidebarPanelRef = useRef<View>(null);
+  const webSidebarPanelRef = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     if (isDesktop) {

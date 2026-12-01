@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
   Easing,
@@ -186,7 +186,7 @@ export function AppSidebarDrawer({
   const [mounted, setMounted] = useState(visible);
   const [settledOpen, setSettledOpen] = useState(visible);
   const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const drawerRef = useRef<View>(null);
+  const drawerRef = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     if (!isWeb || typeof document === 'undefined') return;
