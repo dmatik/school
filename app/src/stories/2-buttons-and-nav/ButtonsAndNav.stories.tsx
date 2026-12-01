@@ -300,31 +300,35 @@ export const WebMobileSidebarDrawer: StoryObj = {
     ];
 
     return (
-      <View style={{ height: 520, position: 'relative', overflow: 'hidden' }}>
-        <MobileHeader
-          inline
-          title="שיעורי בית"
-          user={user}
-          isAccountActive={active === 'account'}
-          onPressAccount={() => setActive('account')}
-          onPressSync={() => {}}
-          onPressMenu={() => setOpen(true)}
-          endAction={{
-            icon: Plus,
-            accessibilityLabel: 'Add',
-            onPress: () => {},
-          }}
-        />
-        <View style={{ padding: 16 }}>
-          <Text>Active tab: {active}</Text>
+      <View style={{ height: 520, flexDirection: 'column' }}>
+        <View style={{ paddingTop: 8, paddingHorizontal: 16, zIndex: 60 }}>
+          <MobileHeader
+            inline
+            title="שיעורי בית"
+            user={user}
+            isAccountActive={active === 'account'}
+            onPressAccount={() => setActive('account')}
+            onPressSync={() => {}}
+            onPressMenu={() => setOpen((prev) => !prev)}
+            endAction={{
+              icon: Plus,
+              accessibilityLabel: 'Add',
+              onPress: () => {},
+            }}
+          />
         </View>
-        <AppSidebarDrawer
-          visible={open}
-          onClose={() => setOpen(false)}
-          activeTab={active}
-          onSelectTab={setActive}
-          navItems={navItems}
-        />
+        <View style={{ flex: 1, position: 'relative' }}>
+          <View style={{ padding: 16 }}>
+            <Text>Active tab: {active}</Text>
+          </View>
+          <AppSidebarDrawer
+            visible={open}
+            onClose={() => setOpen(false)}
+            activeTab={active}
+            onSelectTab={setActive}
+            navItems={navItems}
+          />
+        </View>
       </View>
     );
   },

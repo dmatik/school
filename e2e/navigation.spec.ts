@@ -144,17 +144,62 @@ test.describe('Navigation Flow', () => {
       expect(Math.round(menuBtnBox.height)).toBe(36);
     }
 
-    // Open slide-out sidebar and verify full-height AppSidebar
+    // Open slide-out sidebar and verify it opens below the header without dimming
     await menuBtn.click();
     const drawerSidebar = page.getByTestId('desktop-sidebar');
+    const drawerPanel = page.getByTestId('mobile-sidebar-panel');
     await expect(drawerSidebar).toBeVisible();
-    const drawerBox = await drawerSidebar.boundingBox();
-    expect(drawerBox).not.toBeNull();
-    if (drawerBox) {
-      expect(Math.round(drawerBox.height)).toBe(844);
-    }
+    await expect(mobileHeader).toBeVisible();
 
-    // Backdrop click closes the drawer
+    const headerBox = await mobileHeader.boundingBox();
+    const panelBox = await drawerPanel.boundingBox();
+    const sidebarBox = await drawerSidebar.boundingBox();
+    const contentSliderBox = await page.getByTestId('web-mobile-content-slider').boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    expect(sidebarBox).not.toBeNull();
+    expect(contentSliderBox).not.toBeNull();
+    if (headerBox && panelBox && sidebarBox && contentSliderBox) {
+      expect(panelBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+      expect(sidebarBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+      expect(panelBox.y + panelBox.height).toBeGreaterThanOrEqual(844);
+      // Header stays in place while content slides aside by SIDEBAR_WIDTH (256px)
+      expect(Math.round(headerBox.x)).toBe(16);
+    }
+    await expect
+      .poll(async () => {
+        const box = await page.getByTestId('web-mobile-content-slider').boundingBox();
+        return box ? Math.abs(Math.round(box.x)) : 0;
+      })
+      .toBe(256);
+    const openScrollMetrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(openScrollMetrics.scrollWidth).toBeLessThanOrEqual(openScrollMetrics.innerWidth);
+
+    const drawerStyles = await page.evaluate(() => {
+      const backdrop = document.querySelector('[data-testid="mobile-sidebar-backdrop"]') as HTMLElement | null;
+      const panel = document.querySelector('[data-testid="mobile-sidebar-panel"]') as HTMLElement | null;
+      return {
+        backdropBg: backdrop ? getComputedStyle(backdrop).backgroundColor : null,
+        panelShadow: panel ? getComputedStyle(panel).boxShadow : null,
+        panelBorderLeft: panel ? getComputedStyle(panel).borderLeftWidth : null,
+        panelBorderRight: panel ? getComputedStyle(panel).borderRightWidth : null,
+      };
+    });
+    expect(drawerStyles.backdropBg).toBe('rgba(0, 0, 0, 0)');
+    expect(drawerStyles.panelShadow === 'none' || !drawerStyles.panelShadow).toBe(true);
+    expect(drawerStyles.panelBorderLeft).toBe('0px');
+    expect(drawerStyles.panelBorderRight).toBe('0px');
+
+    // Header menu button remains visible and toggles the sidebar closed
+    await menuBtn.click();
+    await expect(drawerSidebar).not.toBeVisible();
+
+    // Backdrop click also closes the drawer
+    await menuBtn.click();
+    await expect(drawerSidebar).toBeVisible();
     await page.getByTestId('mobile-sidebar-backdrop').click();
     await expect(drawerSidebar).not.toBeVisible();
 
@@ -232,14 +277,57 @@ test.describe('Navigation Flow', () => {
     const scrolledY = await page.evaluate(() => window.scrollY);
     expect(scrolledY).toBeGreaterThan(0);
 
-    // Even when scrolled down, the mobile sidebar drawer must stay pinned to the 844px viewport
+    // With the sidebar open on a long page, body remains scrollable;
+    // sidebar scrolls with the header until the header slides out, then freezes at top: 0
+    // while its panel background continues to the bottom of the page.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByTestId('header-menu-button').click();
-    const drawerBox = await page.getByTestId('desktop-sidebar').boundingBox();
-    expect(drawerBox).not.toBeNull();
-    if (drawerBox) {
-      expect(Math.round(drawerBox.height)).toBe(844);
+    await expect(page.getByTestId('desktop-sidebar')).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe('hidden');
+
+    const headerEl = page.getByTestId('mobile-header');
+    const sidebarEl = page.getByTestId('desktop-sidebar');
+    const panelEl = page.getByTestId('mobile-sidebar-panel');
+
+    const initialHeaderBox = await headerEl.boundingBox();
+    const initialSidebarBox = await sidebarEl.boundingBox();
+    expect(initialHeaderBox).not.toBeNull();
+    expect(initialSidebarBox).not.toBeNull();
+    if (initialHeaderBox && initialSidebarBox) {
+      expect(initialSidebarBox.y).toBeGreaterThanOrEqual(
+        initialHeaderBox.y + initialHeaderBox.height
+      );
     }
+
+    // Partial scroll while header is still visible: sidebar scrolls up with header
+    await page.evaluate(() => window.scrollTo(0, 20));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const midHeaderBox = await headerEl.boundingBox();
+    const midSidebarBox = await sidebarEl.boundingBox();
+    expect(midHeaderBox).not.toBeNull();
+    expect(midSidebarBox).not.toBeNull();
+    if (midHeaderBox && midSidebarBox && initialSidebarBox) {
+      expect(midSidebarBox.y).toBeLessThan(initialSidebarBox.y);
+      expect(midSidebarBox.y).toBeGreaterThan(0);
+      expect(midSidebarBox.y).toBeGreaterThanOrEqual(midHeaderBox.y + midHeaderBox.height - 1);
+    }
+
+    // Deep scroll past header: header slides out, sidebar freezes at y = 0, panel reaches bottom
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(200);
+    const deepHeaderBox = await headerEl.boundingBox();
+    const deepSidebarBox = await sidebarEl.boundingBox();
+    const deepPanelBox = await panelEl.boundingBox();
+    expect(deepHeaderBox).not.toBeNull();
+    expect(deepSidebarBox).not.toBeNull();
+    expect(deepPanelBox).not.toBeNull();
+    if (deepHeaderBox && deepSidebarBox && deepPanelBox) {
+      expect(deepHeaderBox.y + deepHeaderBox.height).toBeLessThanOrEqual(0);
+      expect(Math.round(deepSidebarBox.y)).toBe(0);
+      expect(deepPanelBox.y + deepPanelBox.height).toBeGreaterThanOrEqual(844);
+    }
+
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('desktop-sidebar')).not.toBeVisible();
 

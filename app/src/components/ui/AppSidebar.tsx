@@ -16,7 +16,6 @@ import { useTheme } from '../../theme/ThemeContext';
 import { heeboFont } from '../../theme/typography';
 import { useDirection } from '../../i18n';
 import { SIDEBAR_WIDTH } from '../../hooks/useResponsiveLayout';
-import { ModalLayer } from './ModalPortal';
 
 export interface SidebarNavItem {
   id: string;
@@ -29,6 +28,7 @@ export interface AppSidebarProps {
   onSelectTab: (id: string) => void;
   navItems: SidebarNavItem[];
   sticky?: boolean;
+  inDrawer?: boolean;
   testID?: string;
 }
 
@@ -106,11 +106,14 @@ export function AppSidebar({
   onSelectTab,
   navItems,
   sticky = false,
+  inDrawer = false,
   testID = 'desktop-sidebar',
 }: AppSidebarProps) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
-  const isStickyWeb = sticky && Platform.OS === 'web';
+  const isWeb = Platform.OS === 'web';
+  const isStickyWeb = sticky && isWeb;
+  const isWebDrawer = inDrawer && isWeb;
 
   const navButtons = navItems.map((item) => (
     <SidebarNavButton
@@ -124,7 +127,7 @@ export function AppSidebar({
   ));
 
   const drawerSafeAreaWebStyle =
-    !isStickyWeb && Platform.OS === 'web'
+    !isStickyWeb && !isWebDrawer && isWeb
       ? ({
           paddingTop: 'env(safe-area-inset-top)',
           paddingBottom: 'env(safe-area-inset-bottom)',
@@ -136,17 +139,23 @@ export function AppSidebar({
       testID={testID}
       style={[
         styles.sidebar,
-        isStickyWeb ? [styles.sidebarStickyWeb, { overflowY: 'auto' } as any] : styles.sidebarFullHeight,
+        isWebDrawer
+          ? isStickyWeb
+            ? styles.sidebarStickyWebDrawer
+            : styles.sidebarWebDrawer
+          : isStickyWeb
+          ? [styles.sidebarStickyWeb, { overflowY: 'auto' } as any]
+          : styles.sidebarFullHeight,
         {
           width: SIDEBAR_WIDTH,
           backgroundColor: palette.background,
-          paddingTop: isStickyWeb ? 0 : insets.top,
-          paddingBottom: isStickyWeb ? 0 : insets.bottom,
+          paddingTop: isStickyWeb || isWebDrawer ? 0 : insets.top,
+          paddingBottom: isStickyWeb || isWebDrawer ? 0 : insets.bottom,
         },
         drawerSafeAreaWebStyle,
       ]}
     >
-      {isStickyWeb ? (
+      {isStickyWeb || isWebDrawer ? (
         <View style={styles.navList}>{navButtons}</View>
       ) : (
         <ScrollView
@@ -171,36 +180,49 @@ export function AppSidebarDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { isDark } = useTheme();
+  const { palette } = useTheme();
   const { isRTL } = useDirection();
+  const isWeb = Platform.OS === 'web';
   const [mounted, setMounted] = useState(visible);
+  const [settledOpen, setSettledOpen] = useState(visible);
   const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
 
   useEffect(() => {
+    if (isWeb) {
+      if (!visible) {
+        setSettledOpen(false);
+        return;
+      }
+      const openTimer = setTimeout(() => {
+        setSettledOpen(true);
+      }, 250);
+      return () => clearTimeout(openTimer);
+    }
+
     if (visible) {
       setMounted(true);
       Animated.timing(progress, {
         toValue: 1,
         duration: 240,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver: true,
       }).start();
     } else if (mounted) {
       Animated.timing(progress, {
         toValue: 0,
         duration: 200,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: Platform.OS !== 'web',
+        useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) {
           setMounted(false);
         }
       });
     }
-  }, [visible, mounted, progress]);
+  }, [isWeb, visible, mounted, progress]);
 
   useEffect(() => {
-    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (!visible || !isWeb || typeof window === 'undefined') return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -208,9 +230,9 @@ export function AppSidebarDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [visible, onClose]);
+  }, [visible, isWeb, onClose]);
 
-  if (!mounted) {
+  if (!isWeb && !mounted) {
     return null;
   }
 
@@ -220,63 +242,72 @@ export function AppSidebarDrawer({
     outputRange: [closedOffset, 0],
   });
 
-  const drawerShadowStyle =
-    Platform.OS === 'web'
-      ? ({
-          boxShadow: isDark
-            ? '0 16px 40px rgba(0, 0, 0, 0.55)'
-            : '0 16px 40px rgba(15, 23, 42, 0.18)',
-        } as any)
-      : {
-          shadowColor: '#000',
-          shadowOpacity: isDark ? 0.45 : 0.18,
-          shadowRadius: 20,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 16,
-        };
+  const webRootStyle = isWeb
+    ? ({
+        overflowX: 'clip',
+        visibility: visible ? 'visible' : 'hidden',
+        transitionProperty: 'visibility',
+        transitionDuration: '0s',
+        transitionTimingFunction: 'linear',
+        transitionDelay: visible ? '0s' : '200ms',
+      } as any)
+    : null;
+
+  const isSettledOpen = visible && settledOpen;
+
+  const webPanelStyle = isWeb
+    ? ({
+        ...(isSettledOpen
+          ? {}
+          : {
+              transform: [{ translateX: visible ? 0 : closedOffset }],
+              willChange: 'transform',
+            }),
+        transitionProperty: 'transform',
+        transitionDuration: visible ? '240ms' : '200ms',
+        transitionTimingFunction: visible
+          ? 'cubic-bezier(0.22, 1, 0.36, 1)'
+          : 'cubic-bezier(0.4, 0, 1, 1)',
+      } as any)
+    : { transform: [{ translateX }] };
+
+  const PanelContainer = isWeb ? View : Animated.View;
 
   return (
-    <ModalLayer
-      visible={mounted}
-      onRequestClose={onClose}
-      animationType="none"
+    <View
+      testID="mobile-sidebar-drawer"
+      aria-hidden={isWeb ? !visible : undefined}
+      style={[styles.drawerRoot, webRootStyle]}
+      pointerEvents={visible ? 'auto' : 'none'}
     >
-      <View
-        testID="mobile-sidebar-drawer"
-        style={[
-          styles.drawerRoot,
-          Platform.OS === 'web' ? styles.drawerRootWeb : null,
-        ]}
-        pointerEvents={visible ? 'auto' : 'none'}
-      >
-        <Animated.View style={[StyleSheet.absoluteFill, styles.drawerBackdrop, { opacity: progress }]}>
-          <Pressable
-            testID="mobile-sidebar-backdrop"
-            accessibilityLabel={t('common.close')}
-            accessibilityRole="button"
-            onPress={onClose}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
+      <Pressable
+        testID="mobile-sidebar-backdrop"
+        accessibilityLabel={t('common.close')}
+        accessibilityRole="button"
+        onPress={onClose}
+        style={[StyleSheet.absoluteFill, styles.drawerBackdrop]}
+      />
 
-        <Animated.View
-          style={[
-            styles.drawerPanel,
-            isRTL ? styles.drawerPanelRight : styles.drawerPanelLeft,
-            drawerShadowStyle,
-            { transform: [{ translateX }] },
-          ]}
-        >
-          <AppSidebar
-            {...sidebarProps}
-            onSelectTab={(id) => {
-              onSelectTab(id);
-              onClose();
-            }}
-          />
-        </Animated.View>
-      </View>
-    </ModalLayer>
+      <PanelContainer
+        testID="mobile-sidebar-panel"
+        style={[
+          styles.drawerPanel,
+          isRTL ? styles.drawerPanelRight : styles.drawerPanelLeft,
+          { backgroundColor: palette.background },
+          webPanelStyle,
+        ]}
+      >
+        <AppSidebar
+          {...sidebarProps}
+          inDrawer
+          sticky
+          onSelectTab={(id) => {
+            onSelectTab(id);
+            onClose();
+          }}
+        />
+      </PanelContainer>
+    </View>
   );
 }
 
@@ -292,6 +323,14 @@ const styles = StyleSheet.create({
     top: 0,
     alignSelf: 'flex-start',
     maxHeight: '100dvh' as any,
+  },
+  sidebarWebDrawer: {
+    alignSelf: 'flex-start',
+  },
+  sidebarStickyWebDrawer: {
+    position: 'sticky' as any,
+    top: 0,
+    alignSelf: 'flex-start',
   },
   navScroll: {
     flex: 1,
@@ -313,25 +352,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   drawerRoot: {
-    flex: 1,
-    position: 'relative',
-  },
-  drawerRootWeb: {
-    position: 'fixed' as any,
+    position: 'absolute',
     top: 0,
+    bottom: 0,
     left: 0,
     right: 0,
-    height: '100lvh' as any,
-    minHeight: '100%',
+    zIndex: 50,
   },
   drawerBackdrop: {
-    backgroundColor: 'rgba(15, 23, 42, 0.42)',
+    backgroundColor: 'transparent',
   },
   drawerPanel: {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    height: '100%',
     width: SIDEBAR_WIDTH,
   },
   drawerPanelLeft: {
