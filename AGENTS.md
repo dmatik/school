@@ -14,9 +14,9 @@ Welcome to `school`. This document serves as the primary project-level instructi
    * Always create and work on a dedicated side branch (e.g., `feature/<name>`, `fix/<name>`, `chore/<name>`).
    * When instructed by the user to commit and push, always push to the side branch and open a Pull Request.
 3. **Testing & Runner Discipline**:
-   * **Jest** runs all unit and component tests: `server/__tests__/*.test.ts` (Node ESM) and `app/__tests__/*.test.{ts,tsx}` (`jest-expo` + `@testing-library/react-native`), and runs on every PR and push to `main` via `.github/workflows/build-and-test.yml`.
+   * **Jest** runs all unit and component tests: `server/__tests__/*.test.ts` (Node ESM) and `app/__tests__/*.test.{ts,tsx}` (`jest-expo` + `@testing-library/react-native`), and runs on every PR and push to `main` via `.github/workflows/ci.yml`.
    * **Playwright** (`e2e/*.spec.ts`) runs against isolated ephemeral SQLite databases via `npm run test:e2e` locally and in `.github/workflows/playwright-e2e.yml` (triggered only on pushes to `main` with web/mobile/E2E changes or `workflow_dispatch`).
-   * **Maestro** (`app/.maestro/`) runs locally and on demand via `.github/workflows/full-testing.yml` (`workflow_dispatch` only). Never add Playwright or Maestro to `build-and-test.yml` PR checks.
+   * **Maestro** (`app/.maestro/`) runs locally and on demand via `.github/workflows/full-testing.yml` (`workflow_dispatch` only). Never add Playwright or Maestro to `ci.yml` PR checks.
    * **Zero Test Pollution**: All Playwright E2E tests **must** create a dedicated, uniquely-named temporary user (`createTestUser('admin')` from `e2e/helpers/auth.ts`) and tear it down in `afterEach`. Never mutate or log in as existing production records (`admin-default`).
 4. **Bilingual & RTL Integrity**:
    * The app supports **Hebrew (RTL, default)** and **English (LTR)**.

@@ -13,7 +13,7 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 
 | Workflow / File | Trigger | Purpose & Key Steps | Required Secrets / Permissions |
 | :--- | :--- | :--- | :--- |
-| [`.github/workflows/build-and-test.yml`](../../.github/workflows/build-and-test.yml) | `push` / `pull_request` to `main`, `workflow_dispatch` | Node 22, dual `npm ci` (root + `app`), `typecheck`, `lint`, `npm test` (Jest), `npm run build` (Expo Web). | `permissions: contents: read` |
+| [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | `push` / `pull_request` to `main`, `workflow_dispatch` | Parallel 4-job CI on Node 22: `typecheck-and-lint` (`typecheck` + `lint`), `test-server` (`test:server`), `test-app` (`test:web`), `build-web` (Expo Web). | `permissions: contents: read` |
 | [`.github/workflows/playwright-e2e.yml`](../../.github/workflows/playwright-e2e.yml) | `push` to `main` (paths: `app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, workflow file), `workflow_dispatch` | Playwright-only E2E (`npm run test:e2e`) on `ubuntu-latest` with Chromium, `$GITHUB_STEP_SUMMARY`, and failure artifact upload. | `permissions: contents: read` |
 | [`.github/workflows/full-testing.yml`](../../.github/workflows/full-testing.yml) | `workflow_dispatch` (on-demand only) | Sequential 4-stage full test suite: Jest (`ubuntu-latest`) → Playwright E2E (`ubuntu-latest`) → Maestro iOS Release build & E2E (`macos-26`) → `$GITHUB_STEP_SUMMARY` report. | `permissions: contents: read` |
 | [`.github/workflows/docker-build.yml`](../../.github/workflows/docker-build.yml) | `workflow_dispatch` | Runs Jest tests, reads version from `package.json`, builds & pushes `dmatik/school:<version>` via Docker Buildx. | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `contents: read` |
@@ -25,10 +25,10 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 ## 2. Non-Negotiable CI Boundaries for `school`
 
 1. **PR CI & E2E Boundaries**:
-   - `build-and-test.yml` runs Jest (`npm test`: `server/__tests__/` + `app/__tests__/`) on every PR and push to `main`.
+   - `ci.yml` runs Jest (`test:server` + `test:web`), `typecheck`, `lint`, and Expo Web build in parallel on every PR and push to `main`.
    - `playwright-e2e.yml` runs Playwright (`npm run test:e2e`) only on pushes to `main` touching web/mobile/E2E paths (`app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, or itself) and via `workflow_dispatch` (never Maestro).
    - `full-testing.yml` runs the 4-stage suite (Jest + Playwright + Maestro iOS) only on demand via `workflow_dispatch`.
-   - Never add Playwright or Maestro to `build-and-test.yml` PR checks.
+   - Never add Playwright or Maestro to `ci.yml` PR checks.
 2. **Dual Lockfile & Node 22 Consistency**:
    - Root and `app/` have separate `package-lock.json` files. Always cache both in `actions/setup-node`:
      ```yaml
@@ -57,7 +57,7 @@ Apply these standards to every new or modified workflow:
    - Never interpolate untrusted expressions (`${{ github.event.pull_request.title }}`, `${{ github.head_ref }}`, `${{ inputs.* }}` of free-text type) directly inside `run:` shell blocks.
    - Pass dynamic values through `env:` and reference them as quoted shell variables (`"$MY_VAR"`).
 3. **Concurrency Control**:
-   - For PR/push CI workflows (`build-and-test.yml`), use a `concurrency:` group with `cancel-in-progress: true` so superseded commits don't waste runner minutes:
+   - For PR/push CI workflows (`ci.yml`), use a `concurrency:` group with `cancel-in-progress: true` so superseded commits don't waste runner minutes:
      ```yaml
      concurrency:
        group: ${{ github.workflow }}-${{ github.ref }}

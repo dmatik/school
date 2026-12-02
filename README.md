@@ -1,7 +1,7 @@
 # School 🏫🎒
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Build Status](https://img.shields.io/github/actions/workflow/status/dmatik/school/build-and-test.yml?label=build)
+![Build Status](https://img.shields.io/github/actions/workflow/status/dmatik/school/ci.yml?label=CI)
 [![Version](https://img.shields.io/github/v/release/dmatik/school?label=version&color=green)](https://github.com/dmatik/school/releases/latest)
 
 **School** (בית הספר) is a self-hosted cross-platform app (**Web, iOS & Android**) built with **Expo** and **Express 5** for parents and students to track homework assignments, school incidents, exams and grades, and weekly schedules—synced directly from the Israeli **Webtop** (SmartSchool) portal.
