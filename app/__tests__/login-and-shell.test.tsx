@@ -338,14 +338,13 @@ describe('LoginScreen & Responsive Shell', () => {
         };
       });
 
-      global.fetch = jest.fn(async (input: RequestInfo | URL) => {
-        const url = typeof input === 'string' ? input : input.toString();
-        if (url.includes('/api/auth/me')) {
+      jest.spyOn(api, 'apiFetch').mockImplementation(async (path: string) => {
+        if (path.includes('/api/auth/me')) {
           return mockJsonResponse({ user: mockUser });
         }
-        if (url.includes('/api/webtop/config')) {
+        if (path.includes('/api/webtop/config')) {
           return mockJsonResponse({
-            configured: true,
+            configured: false,
             lastSyncedAt: null,
             linkedChildren: [
               {
@@ -359,10 +358,10 @@ describe('LoginScreen & Responsive Shell', () => {
             ],
           });
         }
-        if (url.includes('/api/schedule')) {
+        if (path.includes('/api/schedule')) {
           return mockJsonResponse({ lessons: [], finishTimes: [] });
         }
-        if (url.includes('/api/homework')) {
+        if (path.includes('/api/homework')) {
           return mockJsonResponse({ items: [], children: [] });
         }
         return mockJsonResponse({});
