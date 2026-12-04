@@ -312,6 +312,15 @@ describe('LoginScreen & Responsive Shell', () => {
   });
 
   it('closes schedule edit mode when switching tabs and when pressing header sync button', async () => {
+    const origPlatform = Platform.OS;
+    const origAddEventListener = window.addEventListener;
+    const origRemoveEventListener = window.removeEventListener;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    if (typeof window.addEventListener !== 'function') {
+      window.addEventListener = jest.fn();
+      window.removeEventListener = jest.fn();
+    }
+
     const mockUser: User = {
       id: 'u1',
       username: 'parent1',
@@ -325,8 +334,8 @@ describe('LoginScreen & Responsive Shell', () => {
     try {
       await act(async () => {
         Dimensions.set({
-          window: { width: 390, height: 844, scale: 1, fontScale: 1 },
-          screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
+          window: { width: 1280, height: 800, scale: 1, fontScale: 1 },
+          screen: { width: 1280, height: 800, scale: 1, fontScale: 1 },
         });
       });
 
@@ -371,10 +380,10 @@ describe('LoginScreen & Responsive Shell', () => {
       unmountApp = unmount;
 
       await waitFor(() => {
-        expect(getByTestId('dock-tab-schedule')).toBeTruthy();
+        expect(getByTestId('sidebar-tab-schedule')).toBeTruthy();
       });
 
-      await fireEvent.press(getByTestId('dock-tab-schedule'));
+      await fireEvent.press(getByTestId('sidebar-tab-schedule'));
 
       await waitFor(() => {
         expect(getByTestId('schedule-edit-header-btn')).toBeTruthy();
@@ -387,8 +396,8 @@ describe('LoginScreen & Responsive Shell', () => {
       );
 
       // Switch to Homework and back to Schedule -> edit mode must be closed
-      await fireEvent.press(getByTestId('dock-tab-homework'));
-      await fireEvent.press(getByTestId('dock-tab-schedule'));
+      await fireEvent.press(getByTestId('sidebar-tab-homework'));
+      await fireEvent.press(getByTestId('sidebar-tab-schedule'));
 
       await waitFor(() => {
         expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
@@ -411,6 +420,9 @@ describe('LoginScreen & Responsive Shell', () => {
       });
     } finally {
       if (unmountApp) await unmountApp();
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: origPlatform });
+      window.addEventListener = origAddEventListener;
+      window.removeEventListener = origRemoveEventListener;
     }
   }, 15000);
 });
