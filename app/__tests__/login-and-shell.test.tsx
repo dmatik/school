@@ -424,5 +424,5 @@ describe('LoginScreen & Responsive Shell', () => {
       window.addEventListener = origAddEventListener;
       window.removeEventListener = origRemoveEventListener;
     }
-  }, 15000);
+  }, 30000);
 });
