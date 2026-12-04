@@ -7,6 +7,7 @@
     "dev": "npm run app:web",
     "server": "node server/index.js",
     "dev:all": "concurrently \"npm run server\" \"npm run app:web\"",
+    "install:all": "npm ci && npm --prefix app ci",
     "build": "npm --prefix app run build:web",
     "lint": "eslint . --max-warnings=0 && npm --prefix app run lint",
     "typecheck": "tsc --noEmit && npm run app:typecheck",
