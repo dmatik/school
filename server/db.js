@@ -15,20 +15,30 @@ const DB_FILE = process.env.SCHOOL_DB_PATH
   : path.join(DATA_DIR, 'school.db');
 const DB_DIR = path.dirname(DB_FILE);
 
-// Ensure database directory exists
-if (!fs.existsSync(DB_DIR)) {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+let dbInstance = null;
+
+/**
+ * Lazily opens and configures the SQLite database connection.
+ * Avoids opening the on-disk database at module import time so unit tests
+ * that only import `initDb` with in-memory databases never contend on disk.
+ */
+export function getDb() {
+  if (dbInstance) return dbInstance;
+
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
+  }
+
+  dbInstance = new Database(DB_FILE);
+  dbInstance.pragma('busy_timeout = 5000');
+  dbInstance.pragma('journal_mode = WAL');
+  dbInstance.pragma('foreign_keys = ON');
+  dbInstance.pragma('synchronous = NORMAL');
+  return dbInstance;
 }
 
-// Open SQLite database
-const db = new Database(DB_FILE);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.pragma('busy_timeout = 5000');
-db.pragma('synchronous = NORMAL');
-
 // Initialize schema
-export function initDb(targetDb = db) {
+export function initDb(targetDb = getDb()) {
   targetDb.exec(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
@@ -759,6 +769,4 @@ export function initDb(targetDb = db) {
     console.log('Seeded default admin user: "admin"');
   }
 }
-
-export default db;
 

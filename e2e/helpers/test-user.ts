@@ -1,4 +1,5 @@
-import db, { initDb } from '../../server/db.js';
+import { getDb, initDb } from '../../server/db.js';
+const db = getDb();
 import bcrypt from 'bcryptjs';
 import { Page, expect } from '@playwright/test';
 import { randomBytes } from 'crypto';
