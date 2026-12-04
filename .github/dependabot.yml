@@ -7,7 +7,7 @@ updates:
       interval: "weekly"
       day: "friday"
       time: "06:00"
-      timezone: "UTC"
+      timezone: "Asia/Jerusalem"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
@@ -31,7 +31,7 @@ updates:
       interval: "weekly"
       day: "friday"
       time: "06:00"
-      timezone: "UTC"
+      timezone: "Asia/Jerusalem"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps-app)"
@@ -63,7 +63,7 @@ updates:
       interval: "weekly"
       day: "friday"
       time: "06:00"
-      timezone: "UTC"
+      timezone: "Asia/Jerusalem"
     open-pull-requests-limit: 3
     commit-message:
       prefix: "ci(deps)"
