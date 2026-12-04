@@ -223,4 +223,52 @@ test.describe('Weekly Schedule Flow', () => {
     expect(popup).toBeTruthy();
     await popup.close();
   });
+
+  test('edit mode closes on page switch, sync refresh, and browser reload while keeping saved changes', async ({ page }) => {
+    adminUser = createTestUser('admin');
+    await loginWithUser(page, adminUser);
+
+    await page.getByTestId('sidebar-tab-schedule').click();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
+
+    // Enter edit mode and save a finish time change
+    await page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ }).click();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).toBeVisible();
+
+    await page.getByTestId('schedule-dismissal-row').click();
+    await page.getByText('15:00', { exact: true }).click();
+    await page.getByRole('button', { name: /^(שמירה|Save)$/ }).click();
+    await expect(page.getByTestId('schedule-dismissal-row')).toContainText('15:00');
+
+    // 1. Switch to another page and back -> edit mode closes, saved change remains
+    await page.getByTestId('sidebar-tab-homework').click();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/שיעורי בית|Homework/);
+    await page.getByTestId('sidebar-tab-schedule').click();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
+
+    await expect(page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).not.toBeVisible();
+    await expect(page.getByTestId('schedule-dismissal-row')).toContainText('15:00');
+
+    // 2. Re-enter edit mode and click header sync/refresh -> edit mode closes, saved change remains
+    await page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ }).click();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).toBeVisible();
+
+    await page.getByTestId('header-sync-button').click();
+    await expect(page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).not.toBeVisible();
+    await expect(page.getByTestId('schedule-dismissal-row')).toContainText('15:00');
+
+    // 3. Re-enter edit mode and reload browser -> edit mode closes, saved change remains
+    await page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ }).click();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).toBeVisible();
+
+    await page.reload();
+    await page.getByTestId('sidebar-tab-schedule').click();
+    await expect(page.getByTestId('mobile-header-title')).toContainText(/מערכת שעות|Weekly Schedule/);
+
+    await expect(page.getByRole('button', { name: /הפעל מצב עריכה|Enable edit mode/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /סיום עריכה|Finish editing/ })).not.toBeVisible();
+    await expect(page.getByTestId('schedule-dismissal-row')).toContainText('15:00');
+  });
 });

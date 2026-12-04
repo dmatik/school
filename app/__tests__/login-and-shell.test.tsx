@@ -177,6 +177,121 @@ describe('LoginScreen & Responsive Shell', () => {
     expect(onSelectMobile).toHaveBeenCalledWith('incidents');
   });
 
+  it('closes schedule edit mode when switching tabs and when pressing header sync button', async () => {
+    const origPlatform = Platform.OS;
+    const origAddEventListener = window.addEventListener;
+    const origRemoveEventListener = window.removeEventListener;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    if (typeof window.addEventListener !== 'function') {
+      window.addEventListener = jest.fn();
+      window.removeEventListener = jest.fn();
+    }
+
+    const mockUser: User = {
+      id: 'u1',
+      username: 'parent1',
+      firstName: 'Dana',
+      lastName: 'Cohen',
+      role: 'user',
+      familyRole: 'parent',
+    };
+
+    let unmountApp: (() => Promise<void>) | undefined;
+    try {
+      await act(async () => {
+        Dimensions.set({
+          window: { width: 1280, height: 800, scale: 1, fontScale: 1 },
+          screen: { width: 1280, height: 800, scale: 1, fontScale: 1 },
+        });
+      });
+
+      jest.spyOn(api, 'hydrateSession').mockImplementation(async () => {
+        api.setActiveSession('https://school.example.com', 'jwt-123');
+        return {
+          serverUrl: 'https://school.example.com',
+          token: 'jwt-123',
+        };
+      });
+
+      jest.spyOn(api, 'apiFetch').mockImplementation(async (path: string) => {
+        if (path.includes('/api/auth/me')) {
+          return mockJsonResponse({ user: mockUser });
+        }
+        if (path.includes('/api/webtop/config')) {
+          return mockJsonResponse({
+            configured: false,
+            lastSyncedAt: null,
+            linkedChildren: [
+              {
+                id: 'c1',
+                firstName: 'Noa',
+                lastName: 'Cohen',
+                classCode: 4,
+                classNum: 2,
+                color: 'blue',
+              },
+            ],
+          });
+        }
+        if (path.includes('/api/schedule')) {
+          return mockJsonResponse({ lessons: [], finishTimes: [] });
+        }
+        if (path.includes('/api/homework')) {
+          return mockJsonResponse({ items: [], children: [] });
+        }
+        return mockJsonResponse({});
+      });
+
+      const { getByTestId, unmount } = await render(<App />);
+      unmountApp = unmount;
+
+      await waitFor(() => {
+        expect(getByTestId('sidebar-tab-schedule')).toBeTruthy();
+      });
+
+      await fireEvent.press(getByTestId('sidebar-tab-schedule'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn')).toBeTruthy();
+      });
+
+      // Enable edit mode
+      await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /סיום עריכה|Finish editing/
+      );
+
+      // Switch to Homework and back to Schedule -> edit mode must be closed
+      await fireEvent.press(getByTestId('sidebar-tab-homework'));
+      await fireEvent.press(getByTestId('sidebar-tab-schedule'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+          /הפעל מצב עריכה|Enable edit mode/
+        );
+      });
+
+      // Re-enable edit mode and press header sync button -> edit mode must be closed
+      await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /סיום עריכה|Finish editing/
+      );
+
+      await fireEvent.press(getByTestId('header-sync-button'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+          /הפעל מצב עריכה|Enable edit mode/
+        );
+      });
+    } finally {
+      if (unmountApp) await unmountApp();
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: origPlatform });
+      window.addEventListener = origAddEventListener;
+      window.removeEventListener = origRemoveEventListener;
+    }
+  });
+
   it('runs web mobile sidebar navigation in 3 steps: highlight, data/header update, then slide-back', async () => {
     const origPlatform = Platform.OS;
     const origAddEventListener = window.addEventListener;

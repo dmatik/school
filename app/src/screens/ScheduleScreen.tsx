@@ -42,9 +42,11 @@ import type {
 export function ScheduleScreen({
   currentUser,
   syncTrigger,
+  isActive = true,
 }: {
   currentUser: User;
   syncTrigger: number;
+  isActive?: boolean;
 }) {
   const { t } = useTranslation();
   const { palette } = useTheme();
@@ -215,16 +217,35 @@ export function ScheduleScreen({
     return config.linkedChildren[0] || null;
   }, [config, selectedChildId, currentUser.linkedChildId]);
 
+  const closeEditMode = useCallback(() => {
+    setIsEditMode(false);
+    setEditingLesson(null);
+    setEditingFinishDay(null);
+    setActionError(null);
+  }, []);
+
+  useEffect(() => {
+    if (!isActive) {
+      closeEditMode();
+    }
+  }, [isActive, closeEditMode]);
+
+  const prevSyncTriggerRef = useRef(syncTrigger);
+  useEffect(() => {
+    if (syncTrigger !== prevSyncTriggerRef.current) {
+      prevSyncTriggerRef.current = syncTrigger;
+      closeEditMode();
+    }
+  }, [syncTrigger, closeEditMode]);
+
   const handleSelectChild = useCallback(
     (childId: string) => {
-      if (isEditMode) {
-        setIsEditMode(false);
-      }
+      closeEditMode();
       if (childId !== selectedChildId) {
         setSelectedChildId(childId);
       }
     },
-    [isEditMode, selectedChildId]
+    [closeEditMode, selectedChildId]
   );
 
   const handleSaveLesson = async (subjectOverride?: string) => {

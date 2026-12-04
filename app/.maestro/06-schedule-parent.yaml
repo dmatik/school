@@ -38,11 +38,58 @@ appId: com.dmatik.school
 # Toggle edit mode header button on and off
 - assertVisible:
     id: "schedule-edit-header-btn"
+    text: "הפעל מצב עריכה|Enable edit mode"
 - tapOn:
     id: "schedule-edit-header-btn"
 - assertVisible:
     id: "schedule-edit-header-btn"
+    text: "סיום עריכה|Finish editing"
 - tapOn:
     id: "schedule-edit-header-btn"
 - assertVisible:
     id: "schedule-edit-header-btn"
+    text: "הפעל מצב עריכה|Enable edit mode"
+
+# Edit mode closes when switching to another tab and back
+- tapOn:
+    id: "schedule-edit-header-btn"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "סיום עריכה|Finish editing"
+- tapOn:
+    id: "dock-tab-homework"
+- tapOn:
+    id: "dock-tab-schedule"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "הפעל מצב עריכה|Enable edit mode"
+
+# Edit mode closes when refreshing via header sync button
+- tapOn:
+    id: "schedule-edit-header-btn"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "סיום עריכה|Finish editing"
+- tapOn:
+    id: "header-sync-button"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "הפעל מצב עריכה|Enable edit mode"
+
+# Edit mode closes when restarting the app
+- tapOn:
+    id: "schedule-edit-header-btn"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "סיום עריכה|Finish editing"
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "dock-tab-schedule"
+    timeout: 60000
+- tapOn:
+    id: "dock-tab-schedule"
+- assertVisible:
+    id: "schedule-edit-header-btn"
+    text: "הפעל מצב עריכה|Enable edit mode"
