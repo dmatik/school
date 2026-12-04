@@ -319,4 +319,145 @@ describe('ScheduleScreen', () => {
       expect(getByTestId('desktop-page-header')).toBeTruthy();
     });
   });
+
+  it('closes edit mode when isActive becomes false (page switch)', async () => {
+    const { getByTestId, getByText, queryByDisplayValue, rerender } = await render(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('מתמטיקה')).toBeTruthy();
+    });
+
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+      /סיום עריכה|Finish editing/
+    );
+
+    await rerender(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive={false} />
+      </TestProviders>
+    );
+
+    await rerender(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /הפעל מצב עריכה|Enable edit mode/
+      );
+    });
+
+    await fireEvent.press(getByText('מתמטיקה'));
+    expect(queryByDisplayValue('מתמטיקה')).toBeNull();
+  });
+
+  it('closes open lesson edit modal and edit mode when isActive becomes false', async () => {
+    const { getByTestId, getByText, getByDisplayValue, queryByDisplayValue, rerender } =
+      await render(
+        <TestProviders mobileHeaderTab="schedule">
+          <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive />
+        </TestProviders>
+      );
+
+    await waitFor(() => {
+      expect(getByText('מתמטיקה')).toBeTruthy();
+    });
+
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    await fireEvent.press(getByText('מתמטיקה'));
+
+    await waitFor(() => {
+      expect(getByDisplayValue('מתמטיקה')).toBeTruthy();
+    });
+
+    await rerender(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive={false} />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(queryByDisplayValue('מתמטיקה')).toBeNull();
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /הפעל מצב עריכה|Enable edit mode/
+      );
+    });
+  });
+
+  it('closes edit mode when syncTrigger increments (refresh) while preserving saved changes', async () => {
+    let currentLessons = [...sampleScheduleC1.lessons];
+    apiFetchSpy.mockImplementation(async (path: string, opts?: any) => {
+      if (path === '/api/webtop/config') return mockJsonResponse(multiChildConfig);
+      if (path === '/api/schedule?childId=c1') {
+        return mockJsonResponse({
+          lessons: currentLessons,
+          finishTimes: sampleScheduleC1.finishTimes,
+        });
+      }
+      if (path === '/api/schedule/lesson' && opts?.method === 'PUT') {
+        currentLessons = currentLessons.map((l) =>
+          l.id === 'l1' ? { ...l, subject: 'גיאומטריה' } : l
+        );
+        return mockJsonResponse({
+          id: 'l1',
+          childId: 'c1',
+          dayOfWeek: 0,
+          hourNum: 1,
+          subject: 'גיאומטריה',
+          teacher: 'רונית',
+        });
+      }
+      return mockJsonResponse({});
+    });
+
+    const { getByTestId, getByText, getByDisplayValue, rerender } = await render(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={0} isActive />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('מתמטיקה')).toBeTruthy();
+    });
+
+    await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+    await fireEvent.press(getByText('מתמטיקה'));
+
+    await waitFor(() => {
+      expect(getByDisplayValue('מתמטיקה')).toBeTruthy();
+    });
+
+    await fireEvent.changeText(getByDisplayValue('מתמטיקה'), 'גיאומטריה');
+    await fireEvent.press(getByText('שמירה'));
+
+    await waitFor(() => {
+      expect(getByText('גיאומטריה')).toBeTruthy();
+    });
+
+    // Still in edit mode before refresh
+    expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+      /סיום עריכה|Finish editing/
+    );
+
+    // Refresh via syncTrigger increment
+    await rerender(
+      <TestProviders mobileHeaderTab="schedule">
+        <ScheduleScreen currentUser={parentUser} syncTrigger={1} isActive />
+      </TestProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /הפעל מצב עריכה|Enable edit mode/
+      );
+      expect(getByText('גיאומטריה')).toBeTruthy();
+    });
+  });
 });

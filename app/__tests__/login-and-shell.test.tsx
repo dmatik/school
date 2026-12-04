@@ -310,4 +310,108 @@ describe('LoginScreen & Responsive Shell', () => {
       window.removeEventListener = origRemoveEventListener;
     }
   });
+
+  it('closes schedule edit mode when switching tabs and when pressing header sync button', async () => {
+    const mockUser: User = {
+      id: 'u1',
+      username: 'parent1',
+      firstName: 'Dana',
+      lastName: 'Cohen',
+      role: 'user',
+      familyRole: 'parent',
+    };
+
+    let unmountApp: (() => Promise<void>) | undefined;
+    try {
+      await act(async () => {
+        Dimensions.set({
+          window: { width: 390, height: 844, scale: 1, fontScale: 1 },
+          screen: { width: 390, height: 844, scale: 1, fontScale: 1 },
+        });
+      });
+
+      jest.spyOn(api, 'hydrateSession').mockImplementation(async () => {
+        api.setActiveSession('https://school.example.com', 'jwt-123');
+        return {
+          serverUrl: 'https://school.example.com',
+          token: 'jwt-123',
+        };
+      });
+
+      global.fetch = jest.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        if (url.includes('/api/auth/me')) {
+          return mockJsonResponse({ user: mockUser });
+        }
+        if (url.includes('/api/webtop/config')) {
+          return mockJsonResponse({
+            configured: true,
+            lastSyncedAt: null,
+            linkedChildren: [
+              {
+                id: 'c1',
+                firstName: 'Noa',
+                lastName: 'Cohen',
+                classCode: 4,
+                classNum: 2,
+                color: 'blue',
+              },
+            ],
+          });
+        }
+        if (url.includes('/api/schedule')) {
+          return mockJsonResponse({ lessons: [], finishTimes: [] });
+        }
+        if (url.includes('/api/homework')) {
+          return mockJsonResponse({ items: [], children: [] });
+        }
+        return mockJsonResponse({});
+      });
+
+      const { getByTestId, unmount } = await render(<App />);
+      unmountApp = unmount;
+
+      await waitFor(() => {
+        expect(getByTestId('dock-tab-schedule')).toBeTruthy();
+      });
+
+      await fireEvent.press(getByTestId('dock-tab-schedule'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn')).toBeTruthy();
+      });
+
+      // Enable edit mode
+      await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /סיום עריכה|Finish editing/
+      );
+
+      // Switch to Homework and back to Schedule -> edit mode must be closed
+      await fireEvent.press(getByTestId('dock-tab-homework'));
+      await fireEvent.press(getByTestId('dock-tab-schedule'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+          /הפעל מצב עריכה|Enable edit mode/
+        );
+      });
+
+      // Re-enable edit mode and press header sync button -> edit mode must be closed
+      await fireEvent.press(getByTestId('schedule-edit-header-btn'));
+      expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+        /סיום עריכה|Finish editing/
+      );
+
+      await fireEvent.press(getByTestId('header-sync-button'));
+
+      await waitFor(() => {
+        expect(getByTestId('schedule-edit-header-btn').props.accessibilityLabel).toMatch(
+          /הפעל מצב עריכה|Enable edit mode/
+        );
+      });
+    } finally {
+      if (unmountApp) await unmountApp();
+    }
+  });
 });

@@ -465,7 +465,11 @@ function AppShell() {
         )}
         {visitedTabs.has('schedule') && (
           <TabPane active={activeTab === 'schedule'}>
-            <ScheduleScreen currentUser={currentUser} syncTrigger={syncTrigger + tabSyncTriggers.schedule} />
+            <ScheduleScreen
+              currentUser={currentUser}
+              syncTrigger={syncTrigger + tabSyncTriggers.schedule}
+              isActive={activeTab === 'schedule'}
+            />
           </TabPane>
         )}
         {visitedTabs.has('settings') && (
