@@ -14,7 +14,8 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
-import db, { initDb } from './db.js';
+import { getDb, initDb } from './db.js';
+const db = getDb();
 import { WebtopClient, WebtopAuthError, clearWebtopSession, encryptPassword, decryptPassword, getWebtopStudyYear, setEncryptionSecret, matchChildWithPrevious, generateChildId, generateIncidentId } from './webtop.js';
 import { getWebAuthnConfig, resolveTrustProxy } from './webauthn-config.js';
 import { SERVER_VERSION } from './version.js';
