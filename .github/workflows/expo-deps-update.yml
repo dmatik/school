@@ -2,7 +2,8 @@ name: Expo SDK Dependency Update
 
 on:
   schedule:
-    - cron: '0 7 * * 5'
+    # 05:00 UTC = 07:00 IST (winter) / 08:00 IDT (summer), after Dependabot's 06:00 Asia/Jerusalem run
+    - cron: '0 5 * * 5'
   workflow_dispatch:
 
 permissions:
