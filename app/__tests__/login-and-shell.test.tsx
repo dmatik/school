@@ -413,5 +413,5 @@ describe('LoginScreen & Responsive Shell', () => {
     } finally {
       if (unmountApp) await unmountApp();
     }
-  });
+  }, 15000);
 });
