@@ -11,10 +11,10 @@ import * as api from '../src/lib/api';
 import type { User } from '../../shared/types';
 
 describe('LoginScreen & Responsive Shell', () => {
-  const origFetch = global.fetch;
+  const origFetch = globalThis.fetch;
 
   afterEach(async () => {
-    global.fetch = origFetch;
+    globalThis.fetch = origFetch;
     await act(async () => {
       Dimensions.set({
         window: { width: 390, height: 844, scale: 1, fontScale: 1 },
@@ -36,7 +36,7 @@ describe('LoginScreen & Responsive Shell', () => {
 
     jest.spyOn(api, 'verifyServerConnection').mockResolvedValue(true);
     jest.spyOn(api, 'persistSession').mockResolvedValue(undefined);
-    global.fetch = jest.fn().mockResolvedValue(
+    globalThis.fetch = jest.fn().mockResolvedValue(
       mockJsonResponse({
         token: 'jwt-123',
         user: mockUser,
@@ -67,7 +67,7 @@ describe('LoginScreen & Responsive Shell', () => {
 
   it('shows error notice when login fails with 401', async () => {
     jest.spyOn(api, 'verifyServerConnection').mockResolvedValue(true);
-    global.fetch = jest.fn().mockResolvedValue(
+    globalThis.fetch = jest.fn().mockResolvedValue(
       mockJsonResponse({ error: 'Invalid credentials' }, false, 401)
     );
 
@@ -93,7 +93,7 @@ describe('LoginScreen & Responsive Shell', () => {
   it('shows error notice when server is unreachable', async () => {
     jest.spyOn(api, 'verifyServerConnection').mockResolvedValue(false);
     const fetchSpy = jest.fn();
-    global.fetch = fetchSpy;
+    globalThis.fetch = fetchSpy;
 
     const { getByTestId } = await render(
       <TestProviders>
@@ -115,7 +115,7 @@ describe('LoginScreen & Responsive Shell', () => {
 
   it('prevents submission and shows error when username or password is empty', async () => {
     const fetchSpy = jest.fn();
-    global.fetch = fetchSpy;
+    globalThis.fetch = fetchSpy;
 
     const { getByTestId } = await render(
       <TestProviders>
@@ -329,7 +329,7 @@ describe('LoginScreen & Responsive Shell', () => {
       });
 
       const fetchedUrls: string[] = [];
-      global.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
         const url = typeof input === 'string' ? input : input.toString();
         fetchedUrls.push(url);
         if (url.includes('/api/auth/me')) {
