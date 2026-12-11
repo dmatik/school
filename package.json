@@ -2,6 +2,7 @@
   "name": "school",
   "private": true,
   "version": "2.1.2",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "npm run app:web",

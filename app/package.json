@@ -1,6 +1,7 @@
 {
   "name": "app",
   "version": "2.1.2",
+  "license": "MIT",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/heebo": "^0.4.2",
