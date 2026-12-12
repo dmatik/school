@@ -28,6 +28,7 @@
     "app:android:maestro": "npm --prefix app run android:maestro",
     "app:ios:ipa": "npm --prefix app run ios:ipa",
     "app:android": "npm --prefix app run android",
+    "app:prebuild": "npm --prefix app run prebuild",
     "app:storybook": "npm --prefix app run storybook",
     "app:web": "npm --prefix app run web:dev",
     "app:web:build": "npm --prefix app run build:web",
