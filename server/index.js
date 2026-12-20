@@ -1763,6 +1763,30 @@ app.get('/api/incidents', authenticate, (req, res) => {
   }
 });
 
+// DELETE /api/incidents/:id - remove a stored incident (parent only).
+// The next sync re-creates it if Webtop still sends it.
+app.delete('/api/incidents/:id', authenticate, requireParent, (req, res) => {
+  try {
+    const existing = db.prepare('SELECT id, student_name, date, type FROM incidents WHERE id = ?').get(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'not_found', message: 'Incident not found' });
+    }
+
+    db.prepare('DELETE FROM incidents WHERE id = ?').run(req.params.id);
+    appLog.info('Incident deleted', {
+      user: req.user.username,
+      incidentId: req.params.id,
+      student: existing.student_name || 'unknown',
+      date: existing.date || 'unknown',
+      type: existing.type || 'unknown'
+    });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Failed to delete incident:', err);
+    res.status(500).json({ error: 'delete_failed', message: 'Failed to delete incident' });
+  }
+});
+
 // GET /api/homework
 app.get('/api/homework', authenticate, (req, res) => {
   try {

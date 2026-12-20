@@ -1001,6 +1001,37 @@ describe('Mobile & Desktop Shared UI Components', () => {
       expect(getByText(/השתתפות מצוינת בשיעור/)).toBeTruthy();
     });
 
+    it('shows the IncidentCard delete action only when onDelete is passed', async () => {
+      const onDelete = jest.fn();
+      const incident: Incident = {
+        id: 'inc-del',
+        studentId: 's1',
+        studentName: 'Noa Levi',
+        childId: 'c1',
+        date: '2026-04-06',
+        type: 'איחור',
+        description: '',
+        subject: 'אנגלית',
+        hourNum: 1,
+        isJustified: false,
+      };
+
+      const { queryByTestId, getByTestId, rerender } = await render(
+        <TestProviders>
+          <IncidentCard item={incident} />
+        </TestProviders>
+      );
+      expect(queryByTestId('incident-delete-inc-del')).toBeNull();
+
+      await rerender(
+        <TestProviders>
+          <IncidentCard item={incident} onDelete={onDelete} />
+        </TestProviders>
+      );
+      await fireEvent.press(getByTestId('incident-delete-inc-del'));
+      expect(onDelete).toHaveBeenCalledTimes(1);
+    });
+
     it('renders ExamCard with edit action only when canEdit=true', async () => {
       const onEdit = jest.fn();
       const exam: ExamItem = {

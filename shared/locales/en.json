@@ -78,7 +78,11 @@
     "syncing": "Syncing...",
     "last_sync": "Updated: {{date}}",
     "teacher_label": "Teacher:",
-    "subject_label": "Subject:"
+    "subject_label": "Subject:",
+    "delete_button": "Delete incident",
+    "delete_modal_title": "Delete Incident",
+    "delete_confirm": "Are you sure you want to delete this incident? If Webtop still sends it, it will return on the next sync. Older incidents may not return.",
+    "delete_failed": "Failed to delete incident"
   },
   "homework": {
     "title": "Homework",

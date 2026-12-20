@@ -262,6 +262,77 @@ describe('Mobile & Web Application Screens', () => {
     });
   });
 
+  describe('IncidentsScreen delete', () => {
+    const mockDelete = (status: number) => {
+      let remaining = sampleIncidents;
+      apiFetchSpy.mockImplementation(async (path: string, opts?: any) => {
+        if (path === '/api/webtop/config') return mockJsonResponse(sampleConfig);
+        if (opts?.method === 'DELETE') {
+          if (status !== 500) remaining = sampleIncidents.slice(1);
+          return mockJsonResponse({}, status === 200, status);
+        }
+        if (path.startsWith('/api/incidents')) return mockJsonResponse(remaining);
+        return mockJsonResponse({});
+      });
+    };
+
+    const renderScreen = (user: User) =>
+      render(
+        <TestProviders>
+          <IncidentsScreen currentUser={user} syncTrigger={0} />
+        </TestProviders>
+      );
+
+    const deleteCalls = () =>
+      apiFetchSpy.mock.calls.filter(([, opts]) => opts?.method === 'DELETE');
+
+    it.each([200, 404])('deletes after confirmation and reloads the list (status %i)', async (status) => {
+      mockDelete(status);
+      const { getByTestId, getByText, queryByText } = await renderScreen(parentUser);
+
+      await waitFor(() => expect(getByText('היסטוריה')).toBeTruthy());
+      await fireEvent.press(getByTestId('incident-delete-inc-1'));
+      expect(getByText(/האם למחוק את האירוע/)).toBeTruthy();
+      await fireEvent.press(getByText('מחיקה'));
+
+      await waitFor(() => expect(queryByText('היסטוריה')).toBeNull());
+      expect(getByText('מדעים')).toBeTruthy();
+      expect(deleteCalls()).toEqual([['/api/incidents/inc-1', { method: 'DELETE' }]]);
+    });
+
+    it('sends nothing when the popup is cancelled', async () => {
+      mockDelete(200);
+      const { getByTestId, getByText, queryByText } = await renderScreen(parentUser);
+
+      await waitFor(() => expect(getByText('היסטוריה')).toBeTruthy());
+      await fireEvent.press(getByTestId('incident-delete-inc-1'));
+      await fireEvent.press(getByText('ביטול'));
+
+      await waitFor(() => expect(queryByText(/האם למחוק את האירוע/)).toBeNull());
+      expect(deleteCalls()).toHaveLength(0);
+      expect(getByText('היסטוריה')).toBeTruthy();
+    });
+
+    it('keeps the popup open and shows an error when deleting fails', async () => {
+      mockDelete(500);
+      const { getByTestId, getByText } = await renderScreen(parentUser);
+
+      await waitFor(() => expect(getByText('היסטוריה')).toBeTruthy());
+      await fireEvent.press(getByTestId('incident-delete-inc-1'));
+      await fireEvent.press(getByText('מחיקה'));
+
+      await waitFor(() => expect(getByText('שגיאה במחיקת האירוע')).toBeTruthy());
+      expect(getByText('היסטוריה')).toBeTruthy();
+    });
+
+    it('shows no delete action to a child', async () => {
+      const { getByText, queryByTestId } = await renderScreen(childUser);
+
+      await waitFor(() => expect(getByText('היסטוריה')).toBeTruthy());
+      expect(queryByTestId('incident-delete-inc-1')).toBeNull();
+    });
+  });
+
   describe('SettingsScreen', () => {
     it('renders sections collapsed by default, expands Webtop config, and triggers manual sync', async () => {
       const onSyncCompleted = jest.fn();

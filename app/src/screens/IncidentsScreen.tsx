@@ -7,7 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { format } from 'date-fns';
-import { AlertCircle } from 'lucide-react-native';
+import { AlertCircle, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../theme/ThemeContext';
 import { useDirection } from '../i18n';
@@ -17,6 +17,7 @@ import { AndroidStickyBlurHost, LiquidTabs, SearchInput, StickyFilterBar } from 
 import { LiquidDatePicker } from '../components/ui/LiquidDatePicker';
 import { EmptyStateCard, NoticeBanner, SectionDateHeader } from '../components/ui/Surfaces';
 import { IncidentCard } from '../components/ui/Cards';
+import { ConfirmModal } from '../components/ui/Modal';
 import { InlineWebMobileHeader, useScrollHeader } from '../components/ui/MobileHeader';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
@@ -44,6 +45,9 @@ export function IncidentsScreen({
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const hasLoadedRef = useRef(false);
+  const [deleteTarget, setDeleteTarget] = useState<Incident | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!hasLoadedRef.current) setLoading(true);
@@ -68,6 +72,34 @@ export function IncidentsScreen({
   useEffect(() => {
     loadData();
   }, [loadData, syncTrigger]);
+
+  const openDeleteConfirm = (incident: Incident) => {
+    setDeleteError(false);
+    setDeleteTarget(incident);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      const res = await apiFetch(`/api/incidents/${encodeURIComponent(deleteTarget.id)}`, {
+        method: 'DELETE',
+      });
+      // 404 means it is already gone, so just refresh the list
+      if (res.ok || res.status === 404) {
+        setDeleteTarget(null);
+        await loadData();
+      } else {
+        setDeleteError(true);
+      }
+    } catch (err) {
+      console.error('Delete incident error:', err);
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -214,6 +246,7 @@ export function IncidentsScreen({
         item={inc}
         childColor={getChildColor(inc.childId || inc.studentId)}
         showChildBadge={!isChild}
+        onDelete={isChild ? undefined : () => openDeleteConfirm(inc)}
       />
     </View>
   );
@@ -303,6 +336,18 @@ export function IncidentsScreen({
           />
         )}
       </AndroidStickyBlurHost>
+
+      <ConfirmModal
+        visible={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        icon={Trash2}
+        title={t('incidents.delete_modal_title')}
+        description={deleteError ? t('incidents.delete_failed') : t('incidents.delete_confirm')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
+        loading={deleting}
+      />
     </View>
   );
 }
