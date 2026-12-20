@@ -78,7 +78,11 @@
     "syncing": "מסנכרן...",
     "last_sync": "עודכן: {{date}}",
     "teacher_label": "מורה:",
-    "subject_label": "מקצוע:"
+    "subject_label": "מקצוע:",
+    "delete_button": "מחיקת אירוע",
+    "delete_modal_title": "מחיקת אירוע",
+    "delete_confirm": "האם למחוק את האירוע? אם הוא עדיין נשלח מ-Webtop, הוא יחזור בסנכרון הבא. ייתכן שאירועים ישנים לא יחזרו.",
+    "delete_failed": "שגיאה במחיקת האירוע"
   },
   "homework": {
     "title": "שיעורי בית",

@@ -79,6 +79,22 @@ export const CardsAndSurfaces: StoryObj = {
           }}
         />
 
+        <IncidentCard
+          childColor="blue"
+          onDelete={() => {}}
+          item={{
+            id: 'inc-2',
+            date: '2026-11-20',
+            type: 'איחור',
+            subject: 'מתמטיקה',
+            teacher: 'דוד לוי',
+            studentName: 'יובל',
+            description: '',
+            hourNum: 1,
+            isJustified: false,
+          }}
+        />
+
         <ExamCard
           childColor="blue"
           canEdit

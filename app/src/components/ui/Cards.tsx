@@ -122,11 +122,13 @@ export function IncidentCard({
   childColor,
   childFirstName,
   showChildBadge = true,
+  onDelete,
 }: {
   item: Incident;
   childColor?: string | null;
   childFirstName?: string | null;
   showChildBadge?: boolean;
+  onDelete?: () => void;
 }) {
   const { t } = useTranslation();
   const { palette } = useTheme();
@@ -168,11 +170,24 @@ export function IncidentCard({
           </View>
         </View>
 
-        {childLabel ? (
-          <View style={{ marginTop: 2 }}>
+        <View style={[styles.examActionsRow, { flexDirection: flexRow }]}>
+          {childLabel ? (
             <ChildBadge name={childLabel} colorId={childColor} size="sm" />
-          </View>
-        ) : null}
+          ) : null}
+
+          {onDelete ? (
+            <Pressable
+              testID={`incident-delete-${item.id}`}
+              onPress={onDelete}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('incidents.delete_button')}
+              style={styles.examEditBtn}
+            >
+              <Trash2 size={15} color={palette.destructive} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {/* Teacher Name */}
