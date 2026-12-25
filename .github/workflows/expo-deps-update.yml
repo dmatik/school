@@ -91,6 +91,7 @@ jobs:
         with:
           branch: chore/expo-sdk-deps-update
           delete-branch: true
+          labels: dependencies
           title: "chore(deps-app): update Expo SDK dependencies"
           commit-message: "chore(deps-app): update Expo SDK dependencies"
           body: |
