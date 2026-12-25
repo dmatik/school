@@ -37,7 +37,7 @@
     "test:maestro:android": "node app/scripts/run-maestro-e2e.mjs --android"
   },
   "dependencies": {
-    "@simplewebauthn/server": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
