@@ -2,8 +2,9 @@ name: Expo SDK Dependency Update
 
 on:
   schedule:
-    # 05:00 UTC = 07:00 IST (winter) / 08:00 IDT (summer), after Dependabot's 06:00 Asia/Jerusalem run
-    - cron: '0 5 * * 5'
+    # Fridays 06:00 Israel time (same slot as Dependabot), DST-aware
+    - cron: '0 6 * * 5'
+      timezone: 'Asia/Jerusalem'
   workflow_dispatch:
 
 permissions:
