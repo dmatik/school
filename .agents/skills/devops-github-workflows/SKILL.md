@@ -13,12 +13,13 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 
 | Workflow / File | Trigger | Purpose & Key Steps | Required Secrets / Permissions |
 | :--- | :--- | :--- | :--- |
-| [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | `push` / `pull_request` to `main`, `workflow_dispatch`, `workflow_call` | Parallel 4-job CI on Node 22: `typecheck-and-lint` (`typecheck` + `lint`), `test-server` (`test:server`), `test-app` (`test:web`), `build-web` (Expo Web). | `permissions: contents: read` |
-| [`.github/workflows/playwright-e2e.yml`](../../.github/workflows/playwright-e2e.yml) | `push` to `main` (paths: `app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, workflow file), `workflow_dispatch` | Playwright-only E2E (`npm run test:e2e`) on `ubuntu-latest` with Chromium, `$GITHUB_STEP_SUMMARY`, and failure artifact upload. | `permissions: contents: read` |
-| [`.github/workflows/full-testing.yml`](../../.github/workflows/full-testing.yml) | `workflow_dispatch` (on-demand only) | Sequential 4-stage full test suite: Jest (`ubuntu-latest`) → Playwright E2E (`ubuntu-latest`) → Maestro iOS Release build & E2E (`macos-26`) → `$GITHUB_STEP_SUMMARY` report. | `permissions: contents: read` |
-| [`.github/workflows/docker-build.yml`](../../.github/workflows/docker-build.yml) | `workflow_dispatch` | Runs Jest tests, reads version from `package.json`, builds & pushes `dmatik/school:<version>` via Docker Buildx. | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `contents: read` |
-| [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | `workflow_dispatch` (`patch` / `minor` / `major`) | 4-stage pipeline: `ci` (calls `ci.yml`) → `release` (bumps `package.json` + `app/package.json` + `app/app.json`, commits/tags `v<ver>`, creates GitHub Release) → `docker` (pushes `latest` + `<ver>`) → `publish-expo` OTA update (`eas-cli update --branch production`). | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `EXPO_TOKEN`, `contents: write` (`release` job only) |
-| [`Dockerfile`](../../Dockerfile) | Invoked by Docker workflows | Two-stage `node:22-alpine` build: builds `app/dist` in builder stage; production stage installs `npm ci --omit=dev` (with `python3 make g++` for `better-sqlite3`, then removes build tools), serves on port `5173`. | `APP_VERSION` build-arg |
+| [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | `push` / `pull_request` to `main`, `workflow_dispatch`, `workflow_call` | Parallel 4-job CI on Node 22: `typecheck-and-lint` (`typecheck` + `lint`), `test-server` (`test:server`), `test-app` (`test:web`), `build-web` (Expo Web). | `permissions: contents: read` |
+| [`.github/workflows/playwright-e2e.yml`](../../../.github/workflows/playwright-e2e.yml) | `push` to `main` (paths: `app/**`, `!app/.maestro/**`, `shared/**`, `e2e/**`, `playwright.config.ts`, workflow file), `workflow_dispatch` | Playwright-only E2E (`npm run test:e2e`) on `ubuntu-latest` with Chromium, `$GITHUB_STEP_SUMMARY`, and failure artifact upload. | `permissions: contents: read` |
+| [`.github/workflows/full-testing.yml`](../../../.github/workflows/full-testing.yml) | `workflow_dispatch` (on-demand only) | Sequential 4-stage full test suite: Jest (`ubuntu-latest`) → Playwright E2E (`ubuntu-latest`) → Maestro iOS Release build & E2E (`macos-26`) → `$GITHUB_STEP_SUMMARY` report. | `permissions: contents: read` |
+| [`.github/workflows/docker-build.yml`](../../../.github/workflows/docker-build.yml) | `workflow_dispatch` | Runs Jest tests, reads version from `package.json`, builds & pushes `dmatik/school:<version>` via Docker Buildx. | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `contents: read` |
+| [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) | `workflow_dispatch` (`patch` / `minor` / `major`) | 4-stage pipeline: `ci` (calls `ci.yml`) → `release` (bumps `package.json` + `app/package.json` + `app/app.json`, commits/tags `v<ver>`, creates GitHub Release) → `docker` (pushes `latest` + `<ver>`) → `publish-expo` OTA update (`eas-cli update --branch production`). | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `EXPO_TOKEN`, `RELEASE_TOKEN`, `contents: write` (`release` job only) |
+| [`.github/workflows/expo-deps-update.yml`](../../../.github/workflows/expo-deps-update.yml) | Weekly (Fridays 06:00 `Asia/Jerusalem`), `workflow_dispatch` | Updates `expo` within the current SDK major and runs `expo install --fix`, verifies, then opens a PR. | `contents: write`, `pull-requests: write` |
+| [`Dockerfile`](../../../Dockerfile) | Invoked by Docker workflows | Two-stage `node:22-alpine` build: builds `app/dist` in builder stage; production stage installs `npm ci --omit=dev` (with `python3 make g++` for `better-sqlite3`, then removes build tools), serves on port `5173`. | `APP_VERSION` build-arg |
 
 ---
 
@@ -119,6 +120,6 @@ When diagnosing a failing workflow run (via `gh run list` / `gh run view <run-id
 4. **Docker Buildx / Registry Auth Failures**:
    - Check `DOCKER_USERNAME` / `DOCKER_PASSWORD` secrets and `APP_VERSION` build-arg propagation.
 5. **Expo OTA Publish Failures (`publish-expo` job)**:
-   - Check `EXPO_TOKEN` secret validity, `working-directory: app`, and `eas.json` / `app/app.json` configuration.
+   - Check `EXPO_TOKEN` secret validity, `working-directory: app`, and `app/app.json` configuration (there is no `eas.json`).
 6. **Workflow Syntax / Expression Errors**:
    - Validate indentation, `if:` conditions, `needs.<job>.outputs.<key>` declarations, and `${{ ... }}` quoting.

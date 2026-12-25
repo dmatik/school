@@ -21,28 +21,26 @@ The database engine is `better-sqlite3`.
 
 ---
 
-## 2. Multi-Tenant Scoping & Security
+## 2. Family Scoping & Authorization
 
-`school` is a multi-user system where all business entities belong to a specific user.
+One installation serves **one family**. Family data (`children`, `incidents`, `homework`, `exams`, `schedule_lessons`, `schedule_day_settings`, `webtop_credentials`) is shared by all of its users and stored with `user_id = 'family'`. **Do not filter family data by `req.user.id`** — parents would see nothing.
 
-1. **Always Scope by `user_id`**:
-   * Any query fetching or modifying user-specific records (`incidents`, `homework`, etc.) **must** filter by `user_id`:
-     ```js
-     const incidents = db.prepare('SELECT * FROM incidents WHERE user_id = ?').all(req.user.id);
-     ```
-   * Never query without a user filter (unless specifically building an admin system-wide audit).
-2. **Prevent SQL Injection**:
+1. **Authorize by role on the server**:
+   * `authenticate` sets `req.user` (`id`, `role`, `familyRole`, `linkedChildId`).
+   * Writes that only parents may make use `requireParent`; user administration uses `requireAdmin`.
+   * When `req.user.familyRole === 'child'`, every read and write must be restricted to `req.user.linkedChildId`, ignoring any `childId` sent by the client. With no linked child, return an empty result.
+2. **Per-user data** (`authenticators`, profile, password) **must** filter by `req.user.id`.
+3. **Prevent SQL Injection**:
    * **Always** use parameterized statements (`?`).
-   * Never concatenate or interpolate variables into SQL query strings.
-3. **Foreign Keys & Cascade Deletes**:
-   * SQLite runs with `PRAGMA foreign_keys = ON;`.
-   * Tables have `REFERENCES users(id) ON DELETE CASCADE`.
-   * Deleting a user automatically cascades to all incidents, homework, and passkey authenticators.
+   * Never concatenate or interpolate request values into SQL strings.
+4. **Foreign Keys & Cascades**:
+   * `PRAGMA foreign_keys = ON;` is set in `getDb()`.
+   * Only `authenticators` references `users(id) ON DELETE CASCADE`. Family data deliberately has no user foreign key, so deleting a user keeps it.
 
 ---
 
 ## 3. Express 5 & API Architecture
 
-* **Authentication Middleware**: All `/api/*` endpoints (except `/api/auth/login` and WebAuthn authentication) require the `authenticate` middleware, which validates JWT Bearer tokens and attaches `req.user`.
-* **Caching Headers**: All `/api/*` routes must return `Cache-Control: no-store, no-cache, must-revalidate` to prevent stale client caching.
-* **Error Handling**: Use structured JSON error responses: `res.status(4xx/5xx).json({ error: 'Descriptive message' })`.
+* **Authentication Middleware**: All `/api/*` endpoints except `/api/health`, `/api/auth/login` and the passkey login routes require `authenticate` (JWT Bearer).
+* **Caching Headers**: A global `/api` middleware sends `Cache-Control: no-store`; do not override it.
+* **Error Handling**: Use JSON error responses: `res.status(4xx/5xx).json({ error: '...' })`.

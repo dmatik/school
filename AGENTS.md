@@ -37,22 +37,24 @@ To prevent hallucinated dependencies and architectural mismatches, adhere strict
 | **Frontend Framework** | **Expo (React Native 0.88 + React 19 + TypeScript 6)** | Single cross-platform codebase in `app/` for iOS, Android, and Web (`expo export -p web` co-hosted by `server/index.js`). |
 | **UI Components** | **React Native + Lucide React Native + RN Storybook** | Shared components live in [`app/src/components/ui/`](app/src/components/ui) and stories in [`app/src/stories/`](app/src/stories). |
 | **Icons** | **Lucide React Native** (`lucide-react-native`) | Use existing Lucide icons. |
+| **Navigation** | Tab state in [`app/App.tsx`](app/App.tsx) (`AppTab`) | No Expo Router or React Navigation. Do not add one unless the user asks. |
 | **State & HTTP** | React Hooks + `apiFetch` (`app/src/lib/api.ts`) | Native `fetch` with `Authorization: Bearer ${token}`. |
 | **Dates** | **`date-fns` v4** (`format`, `parseISO`, `addDays`, `he`/`enUS` locales) | Do not install `moment` or `dayjs`. |
 | **Backend API** | **Express 5** (`server/index.js`) | Express 5 handles rejected Promises natively. Serves co-hosted Expo Web static bundle from `app/dist`. |
 | **Database** | **Better-SQLite3** (`server/db.js` $\rightarrow$ `data/school.db`) | **SYNCHRONOUS API ONLY**: `db.prepare(...).run()`, `.get()`, `.all()`. Never write `await db...`. All queries must use parameterized bindings (`?`). |
 | **Authentication** | **JWT** (`jsonwebtoken`) + **Bcrypt** (`bcryptjs`) + **WebAuthn** (`@simplewebauthn`) | Passwords hashed with salt 10. Sessions verified via Bearer tokens. |
-| **PWA** | `vite-plugin-pwa` | Web app manifest with standalone display, RTL support, and mobile icons in `public/`. |
+| **Web shell** | Expo Web template [`app/public/index.html`](app/public/index.html) | Home-screen meta tags and `apple-touch-icon.png`. There is no web app manifest, service worker or Vite. |
 
 ---
 
 ## 3. Directory Layout & Key Entry Points
 
 * `app/`: Expo (iOS, Android, and Web) React Native application
-  * `app/src/screens/`: Primary application screens (`IncidentsScreen`, `HomeworkScreen`, `ExamsScreen`, `ScheduleScreen`, `SettingsScreen`, `AdminScreen`, `AccountScreen`, `LoginScreen`).
-  * `app/src/components/ui/`: Shared UI components (`SectionCard`, `Modal`, `FullScreenModal`, `ConfirmModal`, `FilledInput`, `FilledTextarea`, `IconInput`, `CounterField`, `ReadOnlyPillField`, `TimePresetInput`, `Button`, `EditButton`, `DestructiveButton`, `SyncButton`, `FloatingActionButton`, `PageHeader`, `MobileHeader`, `AppSidebar`, `LiquidDock`, `LiquidTabs`, `ChildBadge`, `StatusBadge`, `SubjectIconBadge`, `UserAvatar`, `ColorSwatchPicker`, `HomeworkCard`, `IncidentCard`, `ExamCard`, `AdminUserRow`, `ScheduleTable`, `EmptyStateCard`, `InfoBox`, `SectionDateHeader`, etc.).
+  * `app/src/screens/`: Primary application screens (`IncidentsScreen`, `HomeworkScreen`, `ExamsScreen`, `ScheduleScreen`, `SettingsScreen`, `AccountScreen`, `LoginScreen`). User administration lives in `app/src/components/settings/UsersSettingsSection.tsx`.
+  * `app/src/components/ui/`: Shared UI components, grouped by file (see [`.agents/rules/ui-and-i18n.md`](.agents/rules/ui-and-i18n.md) for the component map).
   * `app/src/stories/`: React Native Storybook component catalog.
-  * `app/src/lib/`: Utilities (`api.ts`, `colors.ts`, `dateUtils.ts`, `homeworkUtils.ts`, `passkey.ts`, `schedulePdf.ts`, `storage.ts`, `subjectIcons.ts`).
+  * `app/src/hooks/`, `app/src/i18n/` (`useDirection()`, `setAppLanguage()`), `app/src/theme/` (`useTheme()`, typography).
+  * `app/src/lib/`: Utilities (`api.ts`, `colors.ts`, `dateUtils.ts`, `homeworkUtils.ts`, `passkey.ts`, `schedulePdf.ts`, `storage.ts`, `subjectIcons.ts`, `webauthnCrypto.ts`).
   * `app/__tests__/`: Jest (`jest-expo`) unit and component tests.
 * `shared/`: Shared TypeScript types, localization files (`he.json`, `en.json`), palettes, WebAuthn P-256 helpers, and shared schedule PDF generator
 * `server/`: Node.js Express 5 backend
@@ -60,7 +62,7 @@ To prevent hallucinated dependencies and architectural mismatches, adhere strict
   * `server/db.js`: Better-SQLite3 initialization (`initDb()`), WAL mode, schema declarations, default admin seeder.
   * `server/__tests__/`: Jest Node ESM backend & shared-module tests.
 * `data/`: SQLite database storage (`school.db`, `school.db-wal`, `school.db-shm`).
-* `e2e/`: Local Playwright test suites (`auth.spec.ts`, `navigation.spec.ts`, `schedule.spec.ts`) running against the co-hosted Expo Web build.
+* `e2e/`: Local Playwright test suites (`auth.spec.ts`, `incidents.spec.ts`, `navigation.spec.ts`, `schedule.spec.ts`) running against the co-hosted Expo Web build.
   * `e2e/helpers/auth.ts` & `test-user.ts`: Utilities for isolated test user creation and automatic teardown.
 
 ---
@@ -72,8 +74,9 @@ Specialized skills are available in `.agents/skills/`:
 * `tri-agent-dev`: Tri-agent development framework (Frontend UI/UX, Backend/DB, and Red Team experts).
 * `ui-ux-design`: Modern clean UI/UX standards, shared Storybook component catalog, design tokens, compact typography hierarchy, micro-interactions, and bilingual RTL/LTR guidelines.
 * `code-review`: Security, architecture, shared component/Storybook enforcement, and regression inspection checklist.
-* `test-writing`: Recipes for Vitest component tests and Playwright E2E tests.
+* `test-writing`: Recipes for Jest server/component tests and Playwright E2E tests.
 * `db-migration`: Safe SQLite schema migrations with WAL mode and foreign keys.
+* `red-team`: Adversarial security and reliability inspection checklist.
 * `devops-github-workflows`: DevOps engineering guide specializing in GitHub Actions workflows, CI/CD pipelines, Docker builds, release automation, and workflow security.
 
 ---
@@ -81,24 +84,24 @@ Specialized skills are available in `.agents/skills/`:
 ## 5. Available Subagents & Roles
 
 Whenever delegating specialized tasks, use these exact role names:
-* **`frontend-uiux-expert`** (or `ui-ux-designer`): UI/UX design expert specializing in modern clean aesthetics, shared `src/components/ui/` components, Storybook catalog (`src/stories/`), zero UI duplication, visual hierarchy, polished typography, compact density, micro-interactions, and bilingual RTL/LTR ergonomics.
+* **`frontend-uiux-expert`** (or `ui-ux-designer`): UI/UX design expert specializing in modern clean aesthetics, shared `app/src/components/ui/` components, Storybook catalog (`app/src/stories/`), zero UI duplication, visual hierarchy, polished typography, compact density, micro-interactions, and bilingual RTL/LTR ergonomics.
 * **`backend-db-expert`**: Node.js & Better-SQLite3 expert specializing in Express 5 REST APIs, synchronous database access, schema migrations, and secure data scoping.
 * **`red-team-expert`** (or `red-team-reviewer`): Adversarial security researcher that stress-tests architectures, probes for exploit vectors (DoS, XSS, auth bypasses, timing attacks, data loss), and audits edge-case resilience.
-* **`code-reviewer-architecture`**: Blue Team reviewer focused on architecture, stack compliance (React 19, Radix UI, Express 5, Better-SQLite3), shared component reuse (zero code duplication), type safety, lifecycle performance, and clean code.
-* **`code-reviewer-ui-testing`**: Blue Team reviewer focused on UI/UX, shared Storybook component compliance (`src/components/ui/` & `src/stories/`), bilingual i18n completeness (`he.json` + `en.json`), RTL Tailwind compliance, and Vitest/Playwright test discipline and isolation.
-* **`code-reviewer-mobile`**: Blue Team reviewer focused on the Expo/React Native mobile app (`mobile/`): Expo SDK & RN stack compliance, `mobile/src/components/` & RN Storybook (`mobile/src/stories/`), safe areas/gestures/reanimated performance, mobile RTL/i18n (`mobile/src/i18n/`), `expo-secure-store` usage, API parity, and Maestro E2E flows (`mobile/.maestro/`).
-* **`test-engineer`**: Writes and maintains Vitest component tests and Playwright E2E test suites with strict temporary user isolation and cleanup.
-* **`fullstack-engineer`**: Builds end-to-end features adhering to the project's exact stack (React 19, shared `src/components/ui/` & Storybook, Express 5, Better-SQLite3) with zero code duplication.
+* **`code-reviewer-architecture`**: Blue Team reviewer focused on architecture, stack compliance (Expo, React Native, React 19, Express 5, Better-SQLite3), shared component reuse (zero code duplication), type safety, lifecycle performance, and clean code.
+* **`code-reviewer-ui-testing`**: Blue Team reviewer focused on UI/UX, shared Storybook component compliance (`app/src/components/ui/` & `app/src/stories/`), bilingual i18n completeness (`shared/locales/he.json` + `en.json`), `useDirection()` RTL compliance, and Jest/Playwright test discipline and isolation.
+* **`code-reviewer-mobile`**: Blue Team reviewer focused on native iOS/Android behavior of the Expo app in `app/`: Expo SDK & RN stack compliance ([`app/AGENTS.md`](app/AGENTS.md)), safe areas/gestures/Reanimated performance, native RTL, `expo-secure-store` usage, API parity, and Maestro E2E flows (`app/.maestro/`).
+* **`test-engineer`**: Writes and maintains Jest unit/component tests and Playwright E2E test suites with strict temporary user isolation and cleanup.
+* **`fullstack-engineer`**: Builds end-to-end features adhering to the project's exact stack (Expo/React Native, shared `app/src/components/ui/` & Storybook, Express 5, Better-SQLite3) with zero code duplication.
 * **`devops-engineer`**: DevOps expert specializing in GitHub Actions workflows (`.github/workflows/`), CI/CD optimization, workflow security hardening, multi-stage `Dockerfile` builds, and release/Expo OTA automation.
 
 ### Four-Agent Code Review Protocol (3 Blue Team + 1 Red Team)
 Whenever the user requests a code review ("perform code review", "review this PR/branch"), **always** dispatch all four subagents in parallel as defined in [`.agents/rules/code-review-strategy.md`](.agents/rules/code-review-strategy.md):
 1. **`code-reviewer-architecture`** (Blue Team: Architecture, Shared Components / Zero Duplication, Backend, Types & Performance)
 2. **`code-reviewer-ui-testing`** (Blue Team: UI/UX, Storybook Catalog Sync, Bilingual i18n, RTL & Test Discipline)
-3. **`code-reviewer-mobile`** (Blue Team: Mobile App — Expo/RN Stack, RN Storybook, Safe Areas/Gestures, Mobile i18n/RTL, Secure Store & Maestro)
+3. **`code-reviewer-mobile`** (Blue Team: Native iOS/Android — Expo/RN Stack, Safe Areas/Gestures, Native RTL, Secure Store & Maestro)
 4. **`red-team-reviewer`** (Red Team: Adversarial Security, Penetration Testing & Edge Cases)
 
-Synthesize the four evaluations into a unified, actionable report covering architecture, UI/i18n/test compliance, mobile app compliance, security, and edge-case resilience.
+Synthesize the four evaluations into a unified, actionable report covering architecture, UI/i18n/test compliance, native platform compliance, security, and edge-case resilience.
 
 ---
 

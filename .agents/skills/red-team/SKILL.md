@@ -28,7 +28,7 @@ Use this runbook to conduct adversarial evaluations on features, APIs, and propo
 ### D. Data Destruction & Integrity
 - [ ] **Destructive Sync Guards**: Do bulk/sync endpoints (e.g., `PUT /api/schedule/batch`, `POST /api/webtop/sync`) protect against accidental data wiping or partial overwrites if an empty or malformed payload is submitted?
 - [ ] **Schema Coverage**: Do all client-persisted properties (incidents, homework, exams, schedule lessons, children) have corresponding database columns?
-- [ ] **Cross-Tenant References**: Does foreign-key validation verify ownership within the authenticated tenant?
+- [ ] **Cross-Tenant References**: Can a child user reach a sibling's or parent-only data by sending another `childId` or record id?
 
 ### E. Frontend & Browser Resilience
 - [ ] **Reliable Flush on Exit**: Do background/exit requests use `fetch(..., { keepalive: true, headers: { Authorization: ... } })` rather than `sendBeacon` (which cannot send auth headers)?

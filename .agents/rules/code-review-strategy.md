@@ -8,58 +8,40 @@ When a code review is requested for changes, branches, or PRs in `school`, alway
 
 Whenever the user asks to "do code review", "review this PR/branch", or "review feature", dispatch four subagents in parallel:
 
-```
-                               User: "perform code review"
-                                            │
-    ┌───────────────────────────┬───────────┴───────────┬───────────────────────────┐
-    ▼                           ▼                       ▼                           ▼
-[Blue Team: Architecture]  [Blue Team: UI & Testing] [Blue Team: Mobile]       [Red Team: Adversarial]
-`code-reviewer-architecture` `code-reviewer-ui-testing` `code-reviewer-mobile` `red-team-reviewer`
-• Architecture & Patterns  • Shared UI & Storybook   • Expo / RN Stack Rules   • Injection & DDE Attacks
-• Zero Code/UI Duplication • Bilingual i18n (he/en)  • RN Shared UI & Stories  • Auth, Session & Data
-• React 19 & TS Types      • RTL Compliance          • Safe Area, Gestures     • Crash Probing & Fuzzing
-• Backend & DB Sync Rules  • Accessibility & UX      • Mobile i18n & RTL       • DoS & Edge Case Failures
-• Performance & Memory     • Vitest & Playwright     • Maestro E2E & Offline   • Boundary Conditions
-    │                           │                       │                           │
-    └───────────────────────────┴───────────┬───────────┴───────────────────────────┘
-                                            ▼
-                         Unified Four-Agent Review Synthesis & Verdict
-```
+| Reviewer | Role name | Covers |
+| :--- | :--- | :--- |
+| Blue Team 1 | `code-reviewer-architecture` | Architecture, duplication, types, backend, performance |
+| Blue Team 2 | `code-reviewer-ui-testing` | Shared UI & Storybook, i18n, RTL, Jest & Playwright |
+| Blue Team 3 | `code-reviewer-mobile` | Native iOS/Android behavior, secure storage, Maestro |
+| Red Team | `red-team-reviewer` | Adversarial security and edge cases |
 
-### A. Blue Team 1: Architecture & Code Quality Reviewer (`code-reviewer-architecture`)
-- **Focus**: System architecture, zero code duplication, shared component reuse, type safety, framework conventions, performance, and clean code.
-- **Checklist**:
-  1. **Stack Compliance**: Strict adherence to React 19 (functional components, standard ref prop, no forwardRef), TypeScript 6, Vite 7, Radix UI primitives, Express 5, Better-SQLite3 synchronous API.
-  2. **Zero Code Duplication & Shared Component Reuse**: Every UI section, modal, form field, button, card, and badge **must** use the shared components in `src/components/ui/` (`SectionCard`, `Modal`, `ConfirmModal`, `FilledInput`, `FilledTextarea`, `IconInput`, `CounterField`, `ReadOnlyPillField`, `TimePresetInput`, `EditButton`, `DestructiveButton`, `SyncButton`, `LogoutButton`, etc.). Flag any inline re-implementation or duplicated markup as a blocker (`CHANGES REQUESTED`).
-  3. **Type Safety & Contracts**: Accurate TypeScript interfaces in `src/types.ts` or module exports. No `any` type escapes unless strictly justified.
-  4. **Data Access & Scoping**: Parameterized queries (`?`), multi-tenant scoping (`user_id = ?`), WAL mode safety, and proper foreign key cascade definitions.
-  5. **Performance & Lifecycle**: Memoization of expensive operations (`useMemo`, `useCallback`), proper hook dependency arrays, clean resource allocation and teardown.
+### A. Blue Team 1: Architecture & Code Quality (`code-reviewer-architecture`)
+1. **Stack Compliance**: Expo / React Native, React 19 function components, TypeScript 6, Express 5, synchronous Better-SQLite3. No new router, styling or date library.
+2. **Zero Duplication**: UI uses `app/src/components/ui/` ([ui-and-i18n.md](ui-and-i18n.md)). Flag re-implemented or duplicated markup as `CHANGES REQUESTED`.
+3. **Types & Contracts**: Shared types in `shared/types.ts`; no unjustified `any`.
+4. **Data Access**: Parameterized queries, role checks and family scoping per [backend-and-db.md](backend-and-db.md).
+5. **Performance & Lifecycle**: Correct hook dependencies, memoization where it matters, cleanup of timers and listeners.
 
-### B. Blue Team 2: UI/UX, Storybook Catalog, Bilingual i18n & Test Integrity Reviewer (`code-reviewer-ui-testing`)
-- **Focus**: Shared Storybook component compliance, user experience, internationalization, bidirectional RTL layouts, and testing rigor.
-- **Checklist**:
-  1. **Shared Storybook Component & Catalog Compliance**: Verify that all UI elements use shared Storybook components from `src/components/ui/` and that any new or modified shared component/variant has a corresponding, up-to-date story in `src/stories/` (and `src/stories/Introduction.mdx`). Reject any raw `DialogContent`/`AlertDialogContent` in pages (must use `Modal`/`ConfirmModal`) or raw unstyled inputs/buttons.
-  2. **Bilingual i18n Completeness**: Zero hardcoded strings in JSX or UI. Every label, toast, dialog, and message must exist in *both* `src/locales/en.json` and `src/locales/he.json`.
-  3. **Bi-directional & RTL Discipline**: Strictly use logical Tailwind CSS classes (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `text-end`). Zero physical directional classes (`pl-`, `pr-`, `ml-`, `mr-`, `text-left`, `text-right`). Pass `dir={i18n.dir()}` to popovers/dropdowns.
-  4. **Vitest Unit & Component Coverage**: Validates pure functions, calculation logic, edge inputs, and component state transitions inside `src/`.
-  5. **Playwright E2E Isolation**: Tests located strictly in `e2e/`, using isolated temporary users (`createTestUser` and `deleteTestUser`) in `beforeEach`/`afterEach`. Zero pollution of CI workflows or production admin records.
+### B. Blue Team 2: UI/UX, i18n & Test Integrity (`code-reviewer-ui-testing`)
+1. **Storybook Sync**: New or changed shared components and variants have a story in `app/src/stories/`. Screens use `Modal`/`ConfirmModal` and shared fields and buttons.
+2. **i18n**: No hardcoded strings; every key in both `shared/locales/he.json` and `en.json`.
+3. **RTL**: `useDirection()` drives direction; no hard-coded left/right. Light and dark both work.
+4. **Jest Coverage**: `app/__tests__/` and `server/__tests__/` cover logic, edge inputs and component state.
+5. **Playwright Isolation**: E2E tests only in `e2e/`, with dedicated temporary users ([testing-strategy.md](testing-strategy.md)).
 
-### C. Blue Team 3: Mobile (Expo / React Native) Reviewer (`code-reviewer-mobile`)
-- **Focus**: Expo / React Native architecture, cross-platform iOS/Android behavior, mobile shared components & RN Storybook, RTL/i18n, secure storage, and Maestro E2E coverage.
-- **Checklist**:
-  1. **Expo & React Native Stack Compliance**: Adherence to `mobile/package.json` versions (Expo SDK 58, React Native 0.88, React 19, TypeScript 6), `mobile/AGENTS.md` rules (using `npx expo install`, configuring native behavior in `app.json`/config plugins rather than hand-editing generated native code unnecessarily), and `expo lint` / `tsc --noEmit` cleanliness.
-  2. **Mobile Shared Components & RN Storybook**: UI elements in `mobile/src/screens/` reuse shared primitives from `mobile/src/components/` and theme tokens from `mobile/src/theme/`; new or updated shared mobile components have stories in `mobile/src/stories/` (and `.rnstorybook/` kept in sync).
-  3. **Cross-Platform UX, Safe Areas & Performance**: Proper `react-native-safe-area-context` insets, keyboard avoidance, `react-native-gesture-handler` / `@gorhom/bottom-sheet` / `react-native-reanimated` usage without UI-thread stalls, and smooth scrolling/list virtualization.
-  4. **Mobile Bilingual i18n & RTL**: Zero hardcoded user-facing strings; translations in `mobile/src/i18n/`; logical/RTL-safe layout (`I18nManager` / `flexDirection` / `writingDirection` / `start`/`end` properties) for Hebrew (RTL) and English (LTR).
-  5. **Secure Storage, API Parity & Maestro E2E**: Sensitive tokens/credentials stored in `expo-secure-store` (not plain `AsyncStorage`), offline/network error handling, API contract parity with `server/index.js`, and Maestro E2E flow coverage in `mobile/.maestro/` when user-facing mobile flows change.
+### C. Blue Team 3: Native Platforms (`code-reviewer-mobile`)
+1. **Expo & RN**: Matches versions in `app/package.json` and [`app/AGENTS.md`](../../app/AGENTS.md); native config in `app.json`/config plugins, not hand-edited `ios/`/`android/`.
+2. **UX & Performance**: Safe area insets, keyboard handling, gesture handler and Reanimated without UI-thread stalls, smooth lists.
+3. **Native RTL**: Layout is correct on device with native mirroring disabled.
+4. **Secure Storage & API Parity**: Tokens go through `app/src/lib/storage.ts` (`expo-secure-store` on native), offline/network errors are handled, and requests match `server/index.js`.
+5. **Maestro**: Changed user flows are covered in `app/.maestro/`.
 
-### D. Red Team: Adversarial Security & Reliability Reviewer (`red-team-reviewer`)
-- **Focus**: Exploitation vectors, stress testing, data integrity, and failure modes.
-- **Checklist**:
-  1. **Injection Vectors**: SQL injection, XSS, CSV formula injection (CWE-1236 / DDE triggers: `=`, `+`, `-`, `@`, `\t`, `\r`).
-  2. **Encoding & Format Hardening**: Unicode handling, UTF-8 BOM, control character stripping, BIDI override attack prevention (`\u202E`).
-  3. **Boundary Conditions**: Null/undefined inputs, empty datasets, malformed dates, extreme payloads, and client-side error boundary resilience.
-  4. **Resource Exhaustion & Concurrency**: Memory leaks (unrevoked Object URLs, unbounded arrays), CPU stalls, rapid click spamming, race conditions.
+### D. Red Team: Adversarial Security & Reliability (`red-team-reviewer`)
+1. **Injection**: SQL injection, XSS, CSV/formula injection.
+2. **Authorization**: Child reaching parent or sibling data, user reaching admin routes.
+3. **Encoding**: Unicode, control characters, BIDI override (`\u202E`).
+4. **Boundaries**: Null/empty input, malformed dates, oversized payloads.
+5. **Resources & Concurrency**: Leaks, CPU stalls, rapid repeated actions, race conditions.
 
 ---
 
@@ -69,6 +51,6 @@ The parent agent aggregates all 4 reviews into a consolidated, actionable report
 1. **Executive Verdict**: `APPROVED`, `APPROVED WITH MINOR SUGGESTIONS`, or `CHANGES REQUESTED`.
 2. **Blue Team 1 (Architecture & Code Quality)**: Structural findings, stack compliance, maintainability.
 3. **Blue Team 2 (UI, i18n, RTL & Testing)**: Bilingual dictionary checks, RTL layout verification, test coverage & isolation.
-4. **Blue Team 3 (Mobile — Expo / React Native)**: Cross-platform iOS/Android compliance, RN Storybook, safe areas/gestures, mobile i18n/RTL, secure storage & Maestro coverage.
+4. **Blue Team 3 (Native Platforms)**: iOS/Android behavior, safe areas/gestures, native RTL, secure storage & Maestro coverage.
 5. **Red Team (Adversarial Security & Edge Cases)**: Vulnerability probing, injection defense, reliability risks.
 6. **Actionable Recommendations & Remediation Plan**: Prioritized list of concrete fixes.

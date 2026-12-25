@@ -9,36 +9,38 @@ Follow these recipes when creating tests in `school`:
 
 ---
 
-## 1. Vitest Component Tests (`src/components/*.test.tsx`)
+## 1. Jest Tests
 
-Vitest runs in simulated DOM (`happy-dom`) for fast feedback.
+Two suites, both run by `npm test`:
 
-### Template:
+* **Server & shared modules**: `server/__tests__/*.test.ts` (Node ESM, `npm run test:server`). Use `new Database(':memory:')` with `initDb(db)`.
+* **App components**: `app/__tests__/*.test.{ts,tsx}` (`jest-expo` + `@testing-library/react-native`, `npm run test:web`).
+
+### Component template:
 ```tsx
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MyComponent } from './MyComponent';
+import React from 'react';
+import { describe, it, expect } from '@jest/globals';
+import { render } from '@testing-library/react-native';
+import { BookOpen } from 'lucide-react-native';
+import { TestProviders } from './testHelpers';
+import { EmptyStateCard } from '../src/components/ui/Surfaces';
 
-// 1. Mock translation
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { dir: () => 'ltr', language: 'en' },
-  }),
-}));
-
-describe('MyComponent', () => {
-  it('renders default state correctly', () => {
-    render(<MyComponent />);
-    expect(screen.getByText('common.title')).toBeInTheDocument();
+describe('EmptyStateCard', () => {
+  it('shows its title', async () => {
+    const { getByText } = await render(
+      <TestProviders>
+        <EmptyStateCard icon={BookOpen} title="Nothing here" />
+      </TestProviders>
+    );
+    expect(getByText('Nothing here')).toBeTruthy();
   });
 });
 ```
 
 ### Best Practices:
-* Test UI edge cases: empty states, invalid form submissions, disabled buttons.
-* Mock heavy animation libraries (`framer-motion`) if timing causes flaky assertions.
+* `render`, `rerender` and `fireEvent` are async in this Testing Library version: `await` them.
+* Wrap components in `TestProviders`; use `mockJsonResponse` for `fetch` mocks.
+* Test edge cases: empty states, invalid submissions, disabled buttons, both languages (`setAppLanguage`).
 
 ---
 

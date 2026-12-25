@@ -17,7 +17,7 @@ When asked to create branches, use the following prefixes:
 - `chore/<task-description>`: Dependency updates, refactoring, or maintenance tasks.
 - `docs/<doc-topic>`: Documentation or guide updates.
 
-## 3. Clean Diffs & Review Hygiene
+## 4. Clean Diffs & Review Hygiene
 - Never commit build artifacts (`dist/`), SQLite databases (`data/`), log files (`*.log`), or Playwright reports (`test-results/`, `playwright-report/`).
 - Always run `git status` and `git diff` to verify only intended changes are touched.
 - Write concise, conventional commit messages: `feat(...)`, `fix(...)`, `test(...)`, `chore(...)`, `docs(...)`.
