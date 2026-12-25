@@ -6,11 +6,12 @@
 | :--- | :--- | :--- | :--- |
 | **Location** | `server/__tests__/*.test.ts` & `app/__tests__/*.test.{ts,tsx}` | `e2e/*.spec.ts` | `app/.maestro/*.yaml` |
 | **Environment** | Node ESM (`server`) & `jest-expo` (`app`) | Real Chromium Browser (against co-hosted Expo Web) | iOS Simulator (`com.dmatik.school`) |
-| **Execution** | Local (`npm test`) & GitHub Actions CI | Local only (`npm run test:e2e`, `npm run test:e2e:headed`) | Local only (`npm run app:ios:maestro` then `npm run test:maestro -- --ios`) |
+| **Execution** | Local (`npm test`) & `ci.yml` on every PR and push to `main` | Local (`npm run test:e2e`), `playwright-e2e.yml` (pushes to `main`) & `full-testing.yml` | Local & `full-testing.yml` (`npm run app:ios:maestro` then `npm run test:maestro -- --ios`) |
 | **What to Test** | Pure functions, API/DB logic, component states, dialogs, form validation | End-to-end web user journeys, responsive mobile/desktop web, SQLite roundtrip | Native iOS end-to-end user flows |
 
 ### Runner Configuration Rules
-1. `.github/workflows/` **must only run Jest (`npm test`)**. Never add Playwright or Maestro commands or browser/simulator installs to CI workflows.
+1. PR checks (`ci.yml`) run Jest only. Never add Playwright or Maestro, or browser/simulator installs, to `ci.yml`.
+2. `playwright-e2e.yml` runs Playwright on pushes to `main`; `full-testing.yml` (manual only) runs all stages, including Maestro.
 
 ---
 
@@ -73,7 +74,7 @@ To guarantee that tests are 100% deterministic and leave zero garbage in the dat
        }
      });
      ```
-   - Due to SQLite `ON DELETE CASCADE`, deleting the user automatically deletes all incidents, homework, and authenticators created by that user.
+   - `deleteTestUser` removes the user and that user's rows. Family-scoped rows (`user_id = 'family'`) stay until the ephemeral database is discarded, so a test must not depend on an empty family dataset.
 3. **Safety Sweep**:
    - In `beforeAll` and `afterAll`, call `cleanupAllTestUsers()` to scrub any orphaned `e2e_*` records in case of an abrupt termination.
 4. **Never Use Existing Users**:

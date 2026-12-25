@@ -49,7 +49,7 @@
 ```text
 school/
 ├── app/                     # Unified Expo app (Web, iOS & Android)
-│   ├── src/screens/         # Homework, Incidents, Exams, Schedule, Settings, Admin, Account, Login
+│   ├── src/screens/         # Homework, Incidents, Exams, Schedule, Settings, Account, Login
 │   ├── src/components/ui/   # Shared cross-platform UI components
 │   ├── src/stories/         # React Native Storybook component catalog
 │   ├── __tests__/           # Jest (jest-expo) unit & component tests
