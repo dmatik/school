@@ -24,6 +24,7 @@
     "app:ios": "npm --prefix app run ios",
     "app:ios:build": "npm --prefix app run build:ios",
     "app:ios:release": "npm --prefix app run ios:release",
+    "app:android:release": "npm --prefix app run android:release",
     "app:ios:maestro": "npm --prefix app run ios:maestro",
     "app:android:maestro": "npm --prefix app run android:maestro",
     "app:ios:ipa": "npm --prefix app run ios:ipa",
