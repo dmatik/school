@@ -78,7 +78,8 @@
     "css-what": "^8.1.0",
     "domutils": "^4.1.0",
     "glob": "^14.0.6",
-    "minimatch": "^11.0.12"
+    "minimatch": "^11.0.12",
+    "parse5": "^8.1.1"
   },
   "reanimated": {
     "staticFeatureFlags": {
