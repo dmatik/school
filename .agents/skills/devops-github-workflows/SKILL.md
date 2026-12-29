@@ -19,7 +19,7 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
 | [`.github/workflows/docker-build.yml`](../../../.github/workflows/docker-build.yml) | `workflow_dispatch` | Runs Jest tests, reads version from `package.json`, builds & pushes `dmatik/school:<version>` via Docker Buildx. | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `contents: read` |
 | [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) | `workflow_dispatch` (`patch` / `minor` / `major`) | 4-stage pipeline: `ci` (calls `ci.yml`) → `release` (bumps `package.json` + `app/package.json` + `app/app.json`, commits/tags `v<ver>`, creates GitHub Release) → `docker` (pushes `latest` + `<ver>`) → `publish-expo` OTA update (`eas-cli update --branch production`). | `DOCKER_USERNAME`, `DOCKER_PASSWORD`, `EXPO_TOKEN`, `RELEASE_TOKEN`, `contents: write` (`release` job only) |
 | [`.github/workflows/expo-deps-update.yml`](../../../.github/workflows/expo-deps-update.yml) | Weekly (Fridays 06:00 `Asia/Jerusalem`), `workflow_dispatch` | Updates `expo` within the current SDK major and runs `expo install --fix`, verifies, then opens a PR. | `contents: write`, `pull-requests: write` |
-| [`Dockerfile`](../../../Dockerfile) | Invoked by Docker workflows | Two-stage `node:22-alpine` build: builds `app/dist` in builder stage; production stage installs `npm ci --omit=dev` (with `python3 make g++` for `better-sqlite3`, then removes build tools), serves on port `5173`. | `APP_VERSION` build-arg |
+| [`Dockerfile`](../../../Dockerfile) | Invoked by Docker workflows | Two-stage `node:24-alpine` build: builds `app/dist` in builder stage; production stage installs `npm ci --omit=dev` (with `python3 make g++` for `better-sqlite3`, then removes build tools), serves on port `5173`. | `APP_VERSION` build-arg |
 
 ---
 
@@ -39,7 +39,7 @@ Use this runbook whenever authoring, modifying, auditing, or troubleshooting Git
        app/package-lock.json
      ```
    - Install deterministically with `npm ci && npm --prefix app ci` (never `npm install` in CI).
-   - Keep Node version aligned across workflows and `Dockerfile` (`22` / `node:22-alpine`).
+   - Keep Node version aligned across workflows and `Dockerfile` (`24` / `node:24-alpine`).
 3. **Synchronized Versioning on Release**:
    - Release workflows must keep all three version fields in sync: `package.json` (`version`), `app/package.json` (`version`), and `app/app.json` (`expo.version`).
 4. **Native Addon Build Tools in Docker**:
@@ -114,7 +114,7 @@ When diagnosing a failing workflow run (via `gh run list` / `gh run view <run-id
 1. **Trigger / Permissions Errors (`403`, `Resource not accessible by integration`)**:
    - Check job-level `permissions:` and repository branch protection rules (e.g., `release.yml` pushing commits/tags to `main`).
 2. **Dependency / Lockfile Failures (`npm ci` mismatch)**:
-   - Verify both `package-lock.json` and `app/package-lock.json` are committed and in sync with their `package.json`, and Node version matches `22`.
+   - Verify both `package-lock.json` and `app/package-lock.json` are committed and in sync with their `package.json`, and Node version matches `24`.
 3. **Native Module Failures (`better-sqlite3` / `node-gyp`)**:
    - Confirm `python3`, `make`, and `g++` are available in the build environment / Alpine stage.
 4. **Docker Buildx / Registry Auth Failures**:
