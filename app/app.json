@@ -3,7 +3,7 @@
     "name": "בית הספר",
     "slug": "school-mobile",
     "scheme": "school",
-    "version": "2.1.6",
+    "version": "2.1.7",
     "platforms": [
       "ios",
       "android",
