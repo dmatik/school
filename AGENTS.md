@@ -9,6 +9,7 @@ Welcome to `school`. This document serves as the primary project-level instructi
 1. **Never Commit or Push Autonomously**:
    * **DO NOT** run `git commit`, `git push`, or alter remote branches unless the user gives an explicit, direct command in the current turn (e.g., "commit and push").
    * Keep all file changes local and uncommitted until instructed otherwise.
+   * **Only exception**: while handling Dependabot, commit to a side branch, push it and open a PR as described in [`.agents/rules/dependabot-procedure.md`](.agents/rules/dependabot-procedure.md).
 2. **Never Push Directly to `main` (Always Use Side Branches)**:
    * **DO NOT** push commits directly to the `main` branch under any circumstances.
    * Always create and work on a dedicated side branch (e.g., `feature/<name>`, `fix/<name>`, `chore/<name>`).
@@ -131,6 +132,9 @@ Whenever the user asks to **run full testing**, follow [`.agents/rules/testing-s
 4. `npm run test:maestro -- --ios` — Full Maestro E2E tests (iOS only)
 
 At the end, report a short status summary listing each stage with how many tests passed and failed.
+
+### Dependabot Handling ("handle Dependabot")
+Whenever the user asks to check or handle Dependabot PRs or alerts, follow [`.agents/rules/dependabot-procedure.md`](.agents/rules/dependabot-procedure.md).
 
 ---
 
