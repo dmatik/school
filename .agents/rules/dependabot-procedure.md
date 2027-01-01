@@ -5,9 +5,10 @@ Follow these steps, in order, when the user asks to **handle Dependabot** (e.g. 
 ## Exception to the no-autonomous-commit rule
 A request to handle Dependabot authorizes, without a further go-ahead:
 - merging the green Dependabot PRs (step 2);
-- committing fixes to a side branch, pushing it and opening a PR (step 5).
+- committing fixes to a side branch, pushing it and opening a PR (step 5);
+- merging those fix PRs once green (step 5).
 
-It does not authorize pushing to `main` or merging a PR that the agent opened; ask before merging it unless the request already says to. The exception does not extend to any other work.
+Run the whole procedure through to the report without stopping for a go-ahead. The exception does not authorize pushing to `main`, merging a PR that is not green, or anything outside this procedure.
 
 ## 1. Review open PRs
 ```bash
@@ -41,9 +42,12 @@ git pull --ff-only
 ## 5. Fix what remains (only if needed)
 - Create `fix/<description>` from `main`, fix, and verify with `npm test`, `npm run typecheck` and `npm run lint`.
 - Commit, push the side branch and open a **separate** PR with a Conventional Commits title. Do not stop to ask first.
-- After it merges, repeat steps 3 and 4.
+- When every check is green, merge it with `gh pr merge <number> --merge`.
+- After it merges, repeat steps 3 and 4. Continue until nothing is left to fix, or report what cannot be fixed.
 
 ## 6. Clean Expo build
+Start only when everything is merged, including all fix PRs, and local `main` is up to date.
+
 Confirm first that `app/ios` and `app/android` hold no hand-made files that cannot be regenerated (release keystores, signing profiles).
 ```bash
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -58,7 +62,9 @@ npm run lint
 - Pass `--clear` through `npm --prefix app`; `npm run build -- --clear` drops the flag.
 
 ## 7. Full testing
-Run the [Full Testing Protocol](testing-strategy.md#2-full-testing-protocol-run-full-testing).
+Run the [Full Testing Protocol](testing-strategy.md#2-full-testing-protocol-run-full-testing) only here, at the end, not after each merge or fix.
+
+If a stage fails, fix it as in step 5 (PR, merge when green), then repeat steps 6 and 7.
 
 ## 8. Report
-Give the merged PRs, remaining alerts or PRs, any fix PR, and the test summary table.
+Give the merged PRs, remaining alerts or PRs, any fix PRs, and the test summary table.
